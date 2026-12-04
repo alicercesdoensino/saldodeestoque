@@ -108,7 +108,9 @@ tr.clicavel:hover td{background:#fafcf8}
 .inv-resumo strong{color:var(--ink)}
 .inv-tabela{border-collapse:separate;border-spacing:0}
 .inv-tabela th,.inv-tabela td{padding:8px 6px;text-align:center}
-.inv-tabela thead th{position:sticky;top:0;z-index:2}
+.inv-tabela thead th{position:sticky;top:0;z-index:2;background-clip:padding-box}
+.inv-tabela thead tr:first-child th{top:0;height:34px}
+.inv-tabela thead tr:nth-child(2) th{top:34px;background:#fafbf7;box-shadow:0 1px 0 #e3e6dd}
 .inv-tabela th.grupo{font-size:10px;letter-spacing:.4px;color:var(--teal-dark);background:#f3f8f6;border-left:1px solid #e3ece8}
 .inv-tabela th.sub{font-size:9px;border-left:1px solid #edf0ea}
 .inv-tabela td{border-left:1px solid #f0f2ec}
