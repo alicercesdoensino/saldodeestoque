@@ -35,11 +35,14 @@ let soComSaldo = true;
 let inv = { edicao: '', data: hoje(), responsavel: '', obs: '', valores: {} };
 
 const KIT = 'Kit completo', AVULSO = 'Matéria avulsa';
-const NAV = [['inicio', 'Painel', 'chart'], ['solicitacoes', 'Solicitações', 'inbox'], ['inventario', 'Inventário', 'clipboard'], ['estoque', 'Estoque', 'box'], ['movimentacoes', 'Movimentações', 'list'], ['configuracoes', 'Configurações', 'settings']];
+const NAV = [['inicio', 'Painel', 'chart'], ['solicitacoes', 'Solicitações', 'inbox'], ['inventario', 'Inventário', 'clipboard'], ['estoque', 'Estoque', 'box'], ['movimentacoes', 'Movimentações', 'list'], ['referencia', 'Referência', 'tag'], ['configuracoes', 'Configurações', 'settings']];
 const PATHS = {
   chart: 'M4 3v18h18 M8 17v-5 M13 17V7 M18 17v-8',
   inbox: 'M3 13h5l2 3h4l2-3h5 M5 5h14l2 8v6H3v-6z',
   clipboard: 'M9 3h6v3H9z M7 5H5v16h14V5h-2 M9 12h6 M9 16h4',
+  tag: 'M3 12V4h8l10 10-8 8z M7.5 7.5h.01',
+  copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
+  filterx: 'M3 4h14l-5 7v6l-4 2v-8z M16 14l5 5 M21 14l-5 5',
   box: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h1 M3 12h1 M3 18h1',
   settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z',
@@ -256,7 +259,7 @@ function render() {
   $('date-label').textContent = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
   const y = window.scrollY, mesma = main.dataset.pagina === page;
   main.dataset.pagina = page;
-  main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, configuracoes: configPage }[page])();
+  main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, referencia: referenciaPage, configuracoes: configPage }[page])();
   if (mesma) window.scrollTo(0, y);
 }
 
@@ -621,6 +624,76 @@ function exportarMov() {
     movsFiltradas().map(m => { const mt = matPorId(m.ID_MATERIAL) || {}; return [m.ID_MOV, dataBr(m.DATA_HORA), hora(m.DATA_HORA), m.TIPO, mt.FAIXA ? descMat(mt) : m.ID_MATERIAL, mt.SEGMENTO || '', m.EDICAO, m.QTD, m.DELTA_FISICO, m.DELTA_RESERVADO, m.DELTA_VENDIDO, m.FISICO_APOS, m.RESERVADO_APOS, m.VENDIDO_APOS, m.ORIGEM, m.ID_ORIGEM, m.RESPONSAVEL, m.OBS]; }));
 }
 
+
+/* =================================================================
+   Referência de códigos (segmentação de dados no estilo do Excel)
+   ================================================================= */
+const REF_FILTROS = [['ano', 'Ano'], ['segmento', 'Segmento'], ['faixa', 'Faixa etária'], ['acabamento', 'Acabamento']];
+const REF_KEY = 'estoque-alicerces-referencia';
+let REF = null, refErro = '', refCarregando = false, refMulti = false;
+const RF = (() => { try { const v = JSON.parse(store.get(REF_KEY) || '{}'); return { ano: v.ano || [], segmento: v.segmento || [], faixa: v.faixa || [], acabamento: v.acabamento || [], q: '' }; } catch { return { ano: [], segmento: [], faixa: [], acabamento: [], q: '' }; } })();
+const salvarRF = () => store.set(REF_KEY, JSON.stringify({ ano: RF.ano, segmento: RF.segmento, faixa: RF.faixa, acabamento: RF.acabamento }));
+
+async function carregarReferencia() {
+  if (REF || refCarregando) return;
+  refCarregando = true;
+  try {
+    const r = await fetch('referencia.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('Arquivo referencia.json não encontrado na pasta docs do GitHub.');
+    const j = await r.json();
+    REF = { atualizadoEm: j.atualizadoEm, linhas: j.linhas.map(l => ({ ano: String(l[0]), segmento: l[1], faixa: l[2], codigo: l[3], descricao: l[4], acabamento: l[5] })) };
+    const ord = { ano: [], segmento: [], faixa: [], acabamento: [] };
+    REF.linhas.forEach(l => Object.keys(ord).forEach(k => { if (!ord[k].includes(l[k])) ord[k].push(l[k]); }));
+    ord.ano.sort(); ord.acabamento.sort();
+    REF.valores = ord;
+    Object.keys(ord).forEach(k => { RF[k] = RF[k].filter(v => ord[k].includes(v)); });
+  } catch (e) { refErro = e.message; }
+  finally { refCarregando = false; if (page === 'referencia') render(); }
+}
+/** Linhas que passam em todos os filtros, menos o filtro "exceto" (é assim que o Excel decide quais itens ficam apagados). */
+function refFiltrar(exceto) {
+  const q = norm(RF.q).trim();
+  return REF.linhas.filter(l => REF_FILTROS.every(([k]) => k === exceto || !RF[k].length || RF[k].includes(l[k])) &&
+    (!q || norm(l.codigo + ' ' + l.descricao).includes(q)));
+}
+function slicer(campo, rotulo) {
+  const com = new Set(refFiltrar(campo).map(l => l[campo]));
+  const sel = RF[campo];
+  const itens = REF.valores[campo]; // ordem fixa; itens sem dados ficam apagados, como no Excel
+  return `<div class="slicer"><div class="slicer-head"><span>${rotulo}</span><div>
+      <button class="slicer-ico ${refMulti ? 'ativo' : ''}" data-action="ref-multi" title="Seleção múltipla (ou segure Ctrl ao clicar)" aria-pressed="${refMulti}">☰✓</button>
+      <button class="slicer-ico" data-action="ref-limpar" data-campo="${campo}" title="Limpar filtro" ${sel.length ? '' : 'disabled'} aria-label="Limpar filtro de ${rotulo}">${icon('filterx')}</button></div></div>
+    <div class="slicer-itens s-${campo}" role="group" aria-label="${rotulo}">${itens.map(v => `<button class="slicer-item ${sel.includes(v) ? 'on' : ''} ${com.has(v) ? '' : 'sem-dados'}" data-action="ref-item" data-campo="${campo}" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${esc(v)}</button>`).join('')}</div></div>`;
+}
+function referenciaPage() {
+  const cab = heading('REFERÊNCIA', 'Códigos dos produtos', 'Filtre por ano, segmento, faixa etária e acabamento e copie o código para a pré-venda no sistema da editora.',
+    REF ? btn('Copiar códigos filtrados', 'ref-copiar-todos', 'secondary') + btn('Limpar todos os filtros', 'ref-limpar-tudo', 'secondary', REF_FILTROS.some(([k]) => RF[k].length) || RF.q ? '' : 'disabled') : '');
+  if (!REF) { if (!refErro) carregarReferencia(); return cab + (refErro ? `<div class="notice">${esc(refErro)}</div>` : vazio('Carregando os códigos…')); }
+  const lista = refFiltrar();
+  return cab + `<div class="slicers">${REF_FILTROS.map(([k, r]) => slicer(k, r)).join('')}</div>
+    <div class="toolbar"><input type="search" id="busca-ref" placeholder="Buscar por código ou descrição" value="${esc(RF.q)}" aria-label="Buscar código ou descrição"><span class="spacer"></span>
+      <small style="color:var(--muted)">${n0(lista.length)} de ${n0(REF.linhas.length)} produto(s) · lista atualizada em ${data(REF.atualizadoEm)}</small></div>
+    <section class="panel" style="padding:0"><div class="table-wrap ref-wrap">${lista.length ? `<table class="ref-tabela"><thead><tr><th>ANO</th><th>SEGMENTO</th><th>FAIXA ETÁRIA</th><th>ACABAMENTO</th><th>CÓDIGO</th><th>DESCRIÇÃO DO PRODUTO</th></tr></thead><tbody>
+      ${lista.map(l => `<tr><td>${esc(l.ano)}</td><td>${esc(l.segmento)}</td><td>${esc(l.faixa)}</td><td><span class="pill ${l.acabamento === 'Furado' ? 'teal' : 'orange'}">${esc(l.acabamento)}</span></td>
+        <td class="ref-cod"><code>${esc(l.codigo)}</code><button class="copiar" data-action="ref-copiar" data-cod="${esc(l.codigo)}" title="Copiar código" aria-label="Copiar código ${esc(l.codigo)}">${icon('copy')}</button></td><td>${esc(l.descricao)}</td></tr>`).join('')}
+    </tbody></table>` : vazio('Nenhum produto com esses filtros.')}</div></section>`;
+}
+function copiarTexto(txt, okMsg, botao) {
+  const feito = () => { toast(okMsg); if (botao) { botao.classList.add('ok'); botao.innerHTML = '✓'; setTimeout(() => { botao.classList.remove('ok'); botao.innerHTML = icon('copy'); }, 1400); } };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).then(feito, () => copiaManual(txt) && feito()); }
+  else if (copiaManual(txt)) feito(); else toast('Não foi possível copiar. Selecione o código e use Ctrl+C.', true);
+}
+function copiaManual(txt) {
+  const t = document.createElement('textarea'); t.value = txt; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); return ok;
+}
+function refClicarItem(b, e) {
+  const campo = b.dataset.campo, v = b.dataset.v, sel = RF[campo];
+  if (refMulti || e.ctrlKey || e.metaKey) RF[campo] = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
+  else RF[campo] = sel.length === 1 && sel[0] === v ? [] : [v]; // clique simples: fica só este; clicar de novo no único selecionado limpa
+  salvarRF(); render();
+}
+
 /* =================================================================
    Configurações (gestor)
    ================================================================= */
@@ -707,19 +780,26 @@ const ACOES = {
   'perfil-usuario': async b => { try { await gravar('atualizarUsuario', { id: b.dataset.id, perfil: b.dataset.perfil }, 'Perfil atualizado.', false); } catch (e) { toast(e.message, true); } },
   'ativo-usuario': async b => { if (b.dataset.ativo === '0' && !confirm('Desativar este acesso?')) return; try { await gravar('atualizarUsuario', { id: b.dataset.id, ativo: b.dataset.ativo === '1' }, 'Usuário atualizado.', false); } catch (e) { toast(e.message, true); } },
   'senha-usuario': async b => { if (!confirm(`Gerar nova senha provisória para ${b.dataset.nome}?`)) return; try { const r = await gravar('redefinirSenha', { id: b.dataset.id }, '', false); mostrarSenha(b.dataset.nome, '', r.senhaProvisoria); } catch (e) { toast(e.message, true); } },
+  'ref-item': (b, e) => refClicarItem(b, e),
+  'ref-limpar': b => { RF[b.dataset.campo] = []; salvarRF(); render(); },
+  'ref-limpar-tudo': () => { REF_FILTROS.forEach(([k]) => { RF[k] = []; }); RF.q = ''; salvarRF(); render(); },
+  'ref-multi': () => { refMulti = !refMulti; render(); },
+  'ref-copiar': b => copiarTexto(b.dataset.cod, `Código ${b.dataset.cod} copiado.`, b),
+  'ref-copiar-todos': () => { const l = refFiltrar(); if (!l.length) { toast('Nenhum código com esses filtros.', true); return; } copiarTexto(l.map(x => x.codigo).join('\n'), `${l.length} código(s) copiado(s), um por linha.`); },
   'conferir': async () => { try { setOcupado(true); conferencia = await api('conferirSaldos'); render(); } catch (e) { toast(e.message, true); } finally { setOcupado(false); } }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
   const fn = ACOES[b.dataset.action]; if (!fn) return;
   if (b.tagName === 'TR' && e.target.closest('button,a,input')) return; // o botão da própria linha já tratou
-  e.preventDefault(); fn(b);
+  e.preventDefault(); fn(b, e);
 });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.inv) { atualizarCelula(t); return; }
   if (t.id === 'busca-sol') { SF.q = t.value; redesenhar(); }
   if (t.id === 'busca-mov') { MF.q = t.value; redesenhar(); }
+  if (t.id === 'busca-ref') { RF.q = t.value; redesenhar(); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
