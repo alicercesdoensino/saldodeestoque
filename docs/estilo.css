@@ -247,3 +247,12 @@ body.publico .sec-title{margin:10px 0 14px}
 .slicer-itens.s-faixa{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
 @media(max-width:1180px){.slicers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.slicers{grid-template-columns:1fr}.slicer-itens{max-height:170px}}
+
+/* Forma de pagamento (formulário das famílias) */
+.pagto-opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.parcelas{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding:14px 16px;background:#fbf8f2;border:1px dashed #e8d9c4;border-radius:12px}
+.parcelas-rotulo{font-size:12px;font-weight:700;color:var(--ink);margin-right:6px}
+.parcela-op{display:flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;font-size:13px;font-weight:600}
+.parcela-op input{accent-color:var(--orange);width:16px;height:16px}
+.parcela-op:has(input:checked){border-color:var(--orange);background:#fff4ea;color:#b0621f}
+@media(max-width:760px){.pagto-opcoes{grid-template-columns:1fr}.parcelas{flex-direction:column;align-items:stretch}}
