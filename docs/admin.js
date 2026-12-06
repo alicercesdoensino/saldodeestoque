@@ -35,12 +35,13 @@ let soComSaldo = true;
 let inv = { edicao: '', data: hoje(), responsavel: '', obs: '', valores: {} };
 
 const KIT = 'Kit completo', AVULSO = 'Matéria avulsa';
-const NAV = [['inicio', 'Painel', 'chart'], ['solicitacoes', 'Solicitações', 'inbox'], ['inventario', 'Inventário', 'clipboard'], ['estoque', 'Estoque', 'box'], ['movimentacoes', 'Movimentações', 'list'], ['referencia', 'Referência', 'tag'], ['configuracoes', 'Configurações', 'settings']];
+const NAV = [['inicio', 'Painel', 'chart'], ['solicitacoes', 'Solicitações', 'inbox'], ['inventario', 'Inventário', 'clipboard'], ['estoque', 'Estoque', 'box'], ['saldo', 'Saldo disponível', 'grid'], ['movimentacoes', 'Movimentações', 'list'], ['referencia', 'Referência', 'tag'], ['configuracoes', 'Configurações', 'settings']];
 const PATHS = {
   chart: 'M4 3v18h18 M8 17v-5 M13 17V7 M18 17v-8',
   inbox: 'M3 13h5l2 3h4l2-3h5 M5 5h14l2 8v6H3v-6z',
   clipboard: 'M9 3h6v3H9z M7 5H5v16h14V5h-2 M9 12h6 M9 16h4',
   tag: 'M3 12V4h8l10 10-8 8z M7.5 7.5h.01',
+  grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
   filterx: 'M3 4h14l-5 7v6l-4 2v-8z M16 14l5 5 M21 14l-5 5',
   box: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
@@ -260,7 +261,8 @@ function render() {
   $('date-label').textContent = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
   const y = window.scrollY, mesma = main.dataset.pagina === page;
   main.dataset.pagina = page;
-  main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, referencia: referenciaPage, configuracoes: configPage }[page])();
+  main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, referencia: referenciaPage, saldo: saldoPage, configuracoes: configPage }[page])();
+  if (page === 'saldo' && window.SaldoView) window.SaldoView.montar($('saldo-equipe'), window.SaldoView.combosDeMateriais(mats(), edicoesAtivas()), D.agora);
   if (mesma) window.scrollTo(0, y);
 }
 
@@ -696,6 +698,18 @@ function refClicarItem(b, e) {
 }
 
 /* =================================================================
+   Saldo disponível (mesma tela do link das clientes)
+   ================================================================= */
+function linkPagina(nome) { return new URL(nome, location.href.split('#')[0]).href.replace(/\?.*$/, ''); }
+function saldoPage() {
+  const link = linkPagina('saldo.html');
+  return heading('SALDO DISPONÍVEL', 'Saldo para as clientes', 'Esta é exatamente a tela que as clientes veem pelo link abaixo: só o saldo disponível, sem nomes, reservas, vendas nem edições.') +
+    `<section class="panel" style="margin-bottom:22px"><div class="panel-head"><div><h2>Link para as clientes</h2><small>não precisa de login · atualiza sozinho a cada 5 minutos</small></div></div>
+      <div class="link-formulario" style="margin-top:0"><code>${esc(link)}</code>${btn('Copiar link', 'copiar-link-saldo', 'secondary')}<a class="button text" href="${esc(link)}" target="_blank" rel="noopener">Abrir ↗</a></div></section>
+    <div id="saldo-equipe"></div>`;
+}
+
+/* =================================================================
    Configurações (gestor)
    ================================================================= */
 function linkFormulario() { return new URL('pedido.html', location.href.split('#')[0]).href.replace(/\?.*$/, ''); }
@@ -773,6 +787,7 @@ const ACOES = {
   'entrada': b => formEntrada(b.dataset.id),
   'inv-copiar': () => { mats().filter(m => String(m.EDICAO) === inv.edicao).forEach(m => { if (inv.valores[m.ID_MATERIAL] === undefined || inv.valores[m.ID_MATERIAL] === '') inv.valores[m.ID_MATERIAL] = String(m.FISICO || 0); }); render(); toast('Campos vazios preenchidos com o saldo atual. Corrija só o que mudou.'); },
   'inv-limpar': () => { if (!Object.keys(inv.valores).length || confirm('Apagar tudo o que foi digitado nesta contagem?')) { inv.valores = {}; render(); } },
+  'copiar-link-saldo': () => copiarTexto(linkPagina('saldo.html'), 'Link do saldo copiado.'),
   'copiar-link': () => { (navigator.clipboard ? navigator.clipboard.writeText(linkFormulario()) : Promise.reject()).then(() => toast('Link copiado.'), () => toast('Selecione o link e copie manualmente.', true)); },
   'toggle-form': async () => { const ab = /^sim$/i.test(D.config.FORMULARIO_ABERTO); try { await gravar('salvarConfig', { chave: 'FORMULARIO_ABERTO', valor: ab ? 'NAO' : 'SIM' }, ab ? 'Formulário pausado.' : 'Formulário reaberto.', false); } catch (e) { toast(e.message, true); } },
   'liberar-vencidas': async () => { try { const r = await gravar('liberarVencidas', {}, '', false); toast(r.liberadas ? `${r.liberadas} reserva(s) vencida(s) liberada(s).` : 'Nenhuma reserva vencida.'); } catch (e) { toast(e.message, true); } },
