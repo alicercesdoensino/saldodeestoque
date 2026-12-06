@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Alicerces · Saldo disponível</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Saldo disponível dos materiais da ponta de estoque Alicerces para famílias educadoras.">
+  <meta property="og:title" content="Alicerces · Saldo disponível">
+  <meta property="og:description" content="Consulte o saldo disponível dos materiais para famílias educadoras.">
+  <meta name="theme-color" content="#50B0A7">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2350B0A7'/%3E%3Cpath d='M7 24 16 7 25 24M11 19h10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilo.css">
+  <script src="config.js"></script>
+  <script src="saldo-view.js"></script>
+</head>
+<body class="publico">
+  <header class="pub-topo"><div class="dentro sv-dentro"><span class="brand"><span class="brand-mark" aria-hidden="true">a</span><span>alicerces<small>SALDO DISPONÍVEL</small></span></span><p>Projetos parceiros<br><strong>Conectados na Verdade · Cali</strong></p></div></header>
+  <main class="pub-main sv-main" id="app" tabindex="-1">
+    <div class="page-heading"><div><div class="eyebrow">PONTA DE ESTOQUE · FAMÍLIAS EDUCADORAS</div><h1>Saldo disponível</h1>
+      <p class="subtitle">Quantidade de materiais que as famílias ainda podem solicitar agora. O número já desconta o que está reservado para outras solicitações.</p></div>
+      <div class="heading-actions"><button class="button secondary" id="atualizar">Atualizar</button></div></div>
+    <div id="saldo"><div class="empty">Carregando o saldo…</div></div>
+  </main>
+  <p class="pub-rodape sv-main">ALICERCES DO ENSINO · O saldo se atualiza sozinho a cada 5 minutos. Para solicitar materiais, use o formulário enviado pela coordenação do seu projeto.</p>
+  <script>
+  (() => {
+    const API = new URLSearchParams(location.search).get('api') || window.ESTOQUE_API_URL || '';
+    const alvo = document.getElementById('saldo'), botao = document.getElementById('atualizar');
+    async function chamar(acao) {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({ acao }), redirect: 'follow' });
+      return r.json();
+    }
+    async function carregar() {
+      if (!API) { alvo.innerHTML = '<div class="notice">Página ainda não configurada.</div>'; return; }
+      botao.disabled = true; botao.textContent = 'Atualizando…';
+      try {
+        let j = await chamar('saldoPublico');
+        // compatível com o Apps Script anterior, enquanto a nova versão não for implantada
+        if (!j.ok && j.codigo === 'ACAO') { j = await chamar('catalogoPublico'); if (j.ok && j.resultado.aberto === false) throw new Error('Saldo indisponível no momento.'); }
+        if (!j.ok) throw new Error(j.erro || 'Não foi possível carregar o saldo.');
+        window.SaldoView.montar(alvo, j.resultado.combos, j.resultado.geradoEm);
+      } catch (e) {
+        alvo.innerHTML = `<div class="notice">${String(e.message || 'Sem conexão com o servidor.').replace(/[<>&]/g, '')} Tente atualizar em instantes.</div>`;
+      } finally { botao.disabled = false; botao.textContent = 'Atualizar'; }
+    }
+    botao.onclick = carregar;
+    carregar();
+    setInterval(() => { if (!document.hidden) carregar(); }, 300000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
+  })();
+  </script>
+</body>
+</html>
