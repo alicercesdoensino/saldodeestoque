@@ -271,3 +271,12 @@ body.publico .sec-title{margin:10px 0 14px}
 .sv-chip.zero{color:#c9cdc4;background:#fff}
 .sv-chip.vazio{background:repeating-linear-gradient(135deg,#fafaf6,#fafaf6 4px,#f0f0eb 4px,#f0f0eb 8px)}
 @media(max-width:760px){.stats.tres{grid-template-columns:1fr}}
+
+/* Avisos de nova solicitação (Configurações) */
+.avisos-panel .lista-curta small{margin-top:4px}
+.inativo-aviso strong{color:var(--muted)}
+.checks-projetos{display:flex;gap:18px;flex-wrap:wrap}
+.ajuda-callmebot{background:#fbf8f2;border:1px dashed #e8d9c4;border-radius:10px;padding:10px 14px;font-size:12px;line-height:1.7;margin:4px 0 6px}
+.ajuda-callmebot summary{cursor:pointer;font-weight:700;color:var(--teal-dark)}
+.ajuda-callmebot ol{margin:8px 0 6px 18px}
+.ajuda-callmebot code{font-size:11px}
