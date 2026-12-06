@@ -738,6 +738,7 @@ function configPage() {
     <section class="panel"><div class="panel-head"><h2>Usuários</h2>${btn('+ Novo usuário', 'novo-usuario', 'text')}</div>
       <div class="lista-curta">${(D.usuarios || []).map(u => `<div class="linha"><div><strong>${esc(u.NOME)}</strong><small>${esc(u.EMAIL)} · ${esc(u.PERFIL)}${sim(u.ATIVO) ? '' : ' · desativado'}</small></div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">${btn(/gestor/i.test(u.PERFIL) ? 'Tornar operacional' : 'Tornar gestor', 'perfil-usuario', 'text', `data-id="${esc(u.ID_USUARIO)}" data-perfil="${/gestor/i.test(u.PERFIL) ? 'Operacional' : 'Gestor'}"`)}${btn('Nova senha', 'senha-usuario', 'text', `data-id="${esc(u.ID_USUARIO)}" data-nome="${esc(u.NOME)}"`)}${u.ID_USUARIO !== eu().id ? btn(sim(u.ATIVO) ? 'Desativar' : 'Reativar', 'ativo-usuario', 'text danger-text', `data-id="${esc(u.ID_USUARIO)}" data-ativo="${sim(u.ATIVO) ? '0' : '1'}"`) : ''}</div></div>`).join('')}</div>
     </section>
+    ${painelAvisos()}
     <section class="panel"><div class="panel-head"><h2>Projetos parceiros</h2></div>
       <div class="lista-curta">${D.projetos.map(p => `<div class="linha"><div><strong>${esc(p.NOME)}</strong><small>Coordenação: ${esc(p.COORDENACAO)}</small></div><span class="pill ${sim(p.ATIVO) ? 'teal' : ''}">${sim(p.ATIVO) ? 'ativo' : 'inativo'}</span></div>`).join('')}</div>
       <p class="visual-tip" style="margin-top:12px">Para incluir ou renomear um projeto, edite a aba PROJETOS da planilha.</p>
@@ -748,6 +749,40 @@ function configPage() {
     </section>
   </div>`;
 }
+/* ---------- Avisos de nova solicitação ---------- */
+function painelAvisos() {
+  const A = D.avisos || { existe: false, pessoas: [] };
+  const ligado = !/^nao$/i.test(D.config.AVISOS_ATIVOS || 'SIM');
+  if (!A.existe) return `<section class="panel"><div class="panel-head"><h2>Avisos de nova solicitação</h2></div><div class="notice">A aba AVISOS ainda não existe na planilha. Rode a função <strong>setup</strong> no Apps Script.</div></section>`;
+  const foneFmt = f => f ? `+${f.slice(0, 2)} (${f.slice(2, 4)}) ${f.slice(4, -4)}-${f.slice(-4)}` : '';
+  return `<section class="panel avisos-panel"><div class="panel-head"><div><h2>Avisos de nova solicitação</h2><small>e-mail e WhatsApp a cada solicitação das famílias</small></div><span class="pill ${ligado ? 'teal' : 'red'}">${ligado ? 'Ligados' : 'Desligados'}</span></div>
+    <div class="switch-linha" style="padding-top:0"><span>${ligado ? 'Desligar todos os avisos (ninguém recebe até religar)' : 'Religar os avisos'}</span>${btn(ligado ? 'Desligar' : 'Ligar', 'toggle-avisos', ligado ? 'secondary' : '')}</div>
+    <div class="lista-curta">${A.pessoas.length ? A.pessoas.map(p => `<div class="linha ${p.ativo ? '' : 'inativo-aviso'}"><div><strong>${esc(p.nome)}</strong>${p.ativo ? '' : ' <span class="pill">pausado</span>'}
+        <small>${p.email ? '✉ ' + esc(p.email) : ''}${p.email && p.whatsapp ? ' · ' : ''}${p.whatsapp ? '🟢 ' + esc(foneFmt(p.whatsapp)) + (p.temChave ? '' : ' <b style="color:#ac5147">sem apikey</b>') : ''}</small>
+        <small>${p.projetos.length ? 'Só: ' + esc(p.projetos.join(', ')) : 'Todos os projetos'}</small></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">${btn('Editar', 'editar-aviso', 'text', `data-linha="${p.linha}"`)}${btn(p.ativo ? 'Pausar' : 'Reativar', 'ativo-aviso', 'text', `data-linha="${p.linha}" data-ativo="${p.ativo ? '0' : '1'}"`)}${btn('Remover', 'remover-aviso', 'text danger-text', `data-linha="${p.linha}"`)}</div></div>`).join('') : vazio('Ninguém recebe avisos ainda.')}</div>
+    <div class="form-actions" style="margin-top:14px;justify-content:space-between">${btn('Enviar aviso de teste', 'testar-avisos', 'secondary', A.pessoas.some(p => p.ativo) ? '' : 'disabled')}${btn('+ Adicionar pessoa', 'novo-aviso')}</div>
+  </section>`;
+}
+function formAviso(linha) {
+  const p = linha ? (D.avisos.pessoas.find(x => String(x.linha) === String(linha))) : null;
+  if (linha && !p) return;
+  showForm(p ? 'Editar aviso · ' + esc(p.nome) : 'Adicionar pessoa aos avisos', `
+    <label class="field">Nome *<input type="text" name="nome" required value="${esc(p ? p.nome : '')}"></label>
+    <label class="field">E-mail<input type="email" name="email" value="${esc(p ? p.email : '')}" placeholder="deixe em branco para não receber e-mail"></label>
+    <div class="form-row"><label class="field">WhatsApp (55 + DDD + número)<input type="text" name="whatsapp" inputmode="numeric" value="${esc(p ? p.whatsapp : '')}" placeholder="5541999990000"></label>
+      <label class="field">Apikey do CallMeBot<input type="text" name="apikey" autocomplete="off" placeholder="${p && p.temChave ? 'manter a atual (…' + esc(p.chaveFinal) + ')' : 'ex.: 1234567'}"></label></div>
+    <details class="ajuda-callmebot"><summary>Como conseguir a apikey do WhatsApp</summary><ol><li>No celular da pessoa, salve o número <strong>+34 694 25 39 65</strong> nos contatos.</li><li>Pelo WhatsApp, mande para ele: <code>I allow callmebot to send me messages</code></li><li>A resposta traz a <strong>apikey</strong>. Cole no campo acima.</li></ol><p>Quem já usa o CallMeBot em outro projeto pode usar a mesma apikey.</p></details>
+    <fieldset class="field" style="border:0;padding:0;margin:14px 0"><legend style="margin-bottom:8px">Receber avisos de</legend>
+      <div class="checks-projetos">${D.projetos.map(pr => `<label class="check-field"><input type="checkbox" name="proj" value="${esc(pr.NOME)}" ${p && p.projetos.includes(pr.NOME) ? 'checked' : ''}> ${esc(pr.NOME)}</label>`).join('')}</div>
+      <small style="color:var(--muted)">Nenhum marcado = recebe de todos os projetos.</small></fieldset>
+    <label class="check-field"><input type="checkbox" name="ativo" ${!p || p.ativo ? 'checked' : ''}> Ativo (recebe os avisos)</label>`,
+    async (v, f) => {
+      const projetos = [...f.querySelectorAll('[name=proj]:checked')].map(x => x.value);
+      await gravar('salvarAviso', { linha: p ? p.linha : '', nomeOriginal: p ? p.nome : '', nome: v.nome, email: v.email, whatsapp: v.whatsapp, apikey: v.apikey, projetos, ativo: !!f.ativo.checked }, p ? 'Aviso atualizado.' : 'Pessoa adicionada aos avisos.', false);
+    }, p ? 'Salvar' : 'Adicionar');
+}
+
 function ligarConfig() {
   const salvarCfg = (id, chave) => { const f = $(id); if (!f) return; f.onsubmit = async e => { e.preventDefault(); if (!f.reportValidity()) return; try { await gravar('salvarConfig', { chave, valor: f.valor.value }, 'Configuração salva.', false); } catch (err) { toast(err.message, true); } }; };
   salvarCfg('cfg-msg', 'MENSAGEM_FORMULARIO_FECHADO'); salvarCfg('cfg-prazo', 'PRAZO_RESERVA_DIAS'); salvarCfg('cfg-max', 'MAX_ITENS_SOLICITACAO');
@@ -802,6 +837,12 @@ const ACOES = {
   'ref-multi': () => { refMulti = !refMulti; render(); },
   'ref-copiar': b => copiarTexto(b.dataset.cod, `Código ${b.dataset.cod} copiado.`, b),
   'ref-copiar-todos': () => { const l = refFiltrar(); if (!l.length) { toast('Nenhum código com esses filtros.', true); return; } copiarTexto(l.map(x => x.codigo).join('\n'), `${l.length} código(s) copiado(s), um por linha.`); },
+  'toggle-avisos': async () => { const lig = !/^nao$/i.test(D.config.AVISOS_ATIVOS || 'SIM'); if (lig && !confirm('Desligar todos os avisos? Ninguém será avisado de novas solicitações até religar.')) return; try { await gravar('salvarConfig', { chave: 'AVISOS_ATIVOS', valor: lig ? 'NAO' : 'SIM' }, lig ? 'Avisos desligados.' : 'Avisos ligados.', false); } catch (e) { toast(e.message, true); } },
+  'novo-aviso': () => formAviso(''),
+  'editar-aviso': b => formAviso(b.dataset.linha),
+  'ativo-aviso': async b => { const p = D.avisos.pessoas.find(x => String(x.linha) === b.dataset.linha); try { await gravar('ativarAviso', { linha: p.linha, nome: p.nome, ativo: b.dataset.ativo === '1' }, b.dataset.ativo === '1' ? 'Avisos reativados.' : 'Avisos pausados para ' + p.nome + '.', false); } catch (e) { toast(e.message, true); } },
+  'remover-aviso': async b => { const p = D.avisos.pessoas.find(x => String(x.linha) === b.dataset.linha); if (!confirm(`Remover ${p.nome} da lista de avisos?`)) return; try { await gravar('removerAviso', { linha: p.linha, nome: p.nome }, 'Removido dos avisos.', false); } catch (e) { toast(e.message, true); } },
+  'testar-avisos': async b => { b.disabled = true; b.textContent = 'Enviando…'; try { const r = await api('testarAvisos'); alert(r.mensagem); recarregar(); } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = 'Enviar aviso de teste'; } },
   'conferir': async () => { try { setOcupado(true); conferencia = await api('conferirSaldos'); render(); } catch (e) { toast(e.message, true); } finally { setOcupado(false); } }
 };
 document.addEventListener('click', e => {
