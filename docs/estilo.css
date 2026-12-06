@@ -256,3 +256,18 @@ body.publico .sec-title{margin:10px 0 14px}
 .parcela-op input{accent-color:var(--orange);width:16px;height:16px}
 .parcela-op:has(input:checked){border-color:var(--orange);background:#fff4ea;color:#b0621f}
 @media(max-width:760px){.pagto-opcoes{grid-template-columns:1fr}.parcelas{flex-direction:column;align-items:stretch}}
+
+/* Painel de saldo disponível (saldo.html e área da equipe) */
+.stats.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sv-dentro,.sv-main{max-width:1240px}
+.sv-hora{color:var(--muted);font-size:11px}
+.sv-wrap{border:1px solid var(--border);border-radius:12px;background:#fff;max-height:75vh}
+.sv-tabela td.sv-cel{font-variant-numeric:tabular-nums;font-size:13px;min-width:54px}
+.sv-tabela td.sv-cel.tem{font-weight:800;color:var(--teal-dark);background:#f2faf7}
+.sv-tabela td.sv-cel.zero{color:#c9cdc4}
+.sv-legenda{font-size:11px;color:var(--muted);margin-top:12px;line-height:2}
+.sv-chip{display:inline-block;min-width:26px;height:20px;line-height:20px;text-align:center;border-radius:5px;border:1px solid #eceee8;font-weight:800;font-size:11px;vertical-align:middle}
+.sv-chip.tem{background:#f2faf7;color:var(--teal-dark)}
+.sv-chip.zero{color:#c9cdc4;background:#fff}
+.sv-chip.vazio{background:repeating-linear-gradient(135deg,#fafaf6,#fafaf6 4px,#f0f0eb 4px,#f0f0eb 8px)}
+@media(max-width:760px){.stats.tres{grid-template-columns:1fr}}
