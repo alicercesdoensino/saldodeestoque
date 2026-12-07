@@ -80,5 +80,15 @@
     "valor": 289.0,
     "validade": "Ano letivo 2027",
     "unidade": "por pessoa"
-  }
+  },
+  "precosPorProjeto": [
+    {
+      "projetoId": "PRJ-CNV",
+      "projeto": "Conectados na Verdade",
+      "edicao": "2024",
+      "segmento": "*",
+      "valor": 250.0,
+      "obs": "Condição do projeto: edição 2024 pelo mesmo valor da 2023, em todos os segmentos."
+    }
+  ]
 }
