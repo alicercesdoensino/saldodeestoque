@@ -316,3 +316,13 @@ body.publico .sec-title{margin:10px 0 14px}
 .tipo-pessoa{grid-template-columns:repeat(2,minmax(0,260px))}
 .msg-final{max-width:620px;margin:16px auto 6px;padding:18px 20px;background:var(--soft);border-radius:12px;color:var(--teal-dark);font-size:15px;line-height:1.7;font-weight:600}
 @media(max-width:760px){.projeto-opcoes.tres{grid-template-columns:1fr}.tipo-pessoa{grid-template-columns:1fr 1fr}}
+
+/* Valor do pedido (formulário) e condições por projeto (Preços) */
+.valores-pedido{margin-top:16px;background:#fbf8f2;border:1px solid #eadfcd;border-radius:12px;padding:14px 16px}
+.valores-pedido h3{font-size:13px;color:var(--teal-dark);margin-bottom:8px}
+.vp-linha{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-bottom:1px dashed #e6dccb;font-variant-numeric:tabular-nums}
+.vp-linha small{color:var(--muted)}
+.vp-total{border-bottom:0;font:800 17px Manrope,Arial;color:var(--ink);padding-top:10px}
+.vp-total span:last-child{color:#b0621f}
+.vp-nota{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+.preco-esp{font:800 16px Manrope,Arial;color:#b0621f;white-space:nowrap}
