@@ -306,3 +306,13 @@ body.publico .sec-title{margin:10px 0 14px}
 .precos-notas{margin-top:16px;font-size:12px;line-height:1.8;color:var(--ink)}
 .precos-notas .secondary-text{display:block;margin-top:4px}
 .mini-tabela tfoot td{border-top:2px solid var(--border);background:#fbfcf9}
+.curso-preco{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;border-left:4px solid var(--orange)}
+.curso-preco h2{font-size:16px;margin-top:4px}
+.curso-preco small{color:var(--muted);font-size:12px}
+.curso-valor{font:800 24px Manrope,Arial;color:#b0621f;white-space:nowrap}
+
+/* Formulário: projeto em 3 colunas, PF/PJ e mensagem final */
+.projeto-opcoes.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tipo-pessoa{grid-template-columns:repeat(2,minmax(0,260px))}
+.msg-final{max-width:620px;margin:16px auto 6px;padding:18px 20px;background:var(--soft);border-radius:12px;color:var(--teal-dark);font-size:15px;line-height:1.7;font-weight:600}
+@media(max-width:760px){.projeto-opcoes.tres{grid-template-columns:1fr}.tipo-pessoa{grid-template-columns:1fr 1fr}}
