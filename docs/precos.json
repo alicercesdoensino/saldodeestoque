@@ -3,24 +3,82 @@
   "definidoPor": "Diretoria",
   "unidade": "kit completo",
   "observacao": "Matérias avulsas: preço a definir pela diretoria.",
-  "segmentos": ["Educação Infantil", "Ensino Fundamental I", "Ensino Fundamental II"],
+  "segmentos": [
+    "Educação Infantil",
+    "Ensino Fundamental I",
+    "Ensino Fundamental II"
+  ],
   "faixasDoSegmento": {
     "Educação Infantil": "Infantil 1 ao Infantil 5",
     "Ensino Fundamental I": "1º ao 5º ano",
     "Ensino Fundamental II": "6º ao 9º ano"
   },
   "precos": [
-    { "edicao": "2023", "segmento": "Educação Infantil", "valor": 250.00 },
-    { "edicao": "2023", "segmento": "Ensino Fundamental I", "valor": 250.00 },
-    { "edicao": "2023", "segmento": "Ensino Fundamental II", "valor": 250.00 },
-    { "edicao": "2024", "segmento": "Educação Infantil", "valor": 268.01 },
-    { "edicao": "2024", "segmento": "Ensino Fundamental I", "valor": 562.36 },
-    { "edicao": "2024", "segmento": "Ensino Fundamental II", "valor": 870.80 },
-    { "edicao": "2025", "segmento": "Educação Infantil", "valor": 268.01 },
-    { "edicao": "2025", "segmento": "Ensino Fundamental I", "valor": 562.36 },
-    { "edicao": "2025", "segmento": "Ensino Fundamental II", "valor": 870.80 },
-    { "edicao": "2026", "segmento": "Educação Infantil", "valor": 268.01 },
-    { "edicao": "2026", "segmento": "Ensino Fundamental I", "valor": 562.36 },
-    { "edicao": "2026", "segmento": "Ensino Fundamental II", "valor": 870.80 }
-  ]
+    {
+      "edicao": "2023",
+      "segmento": "Educação Infantil",
+      "valor": 250.0
+    },
+    {
+      "edicao": "2023",
+      "segmento": "Ensino Fundamental I",
+      "valor": 250.0
+    },
+    {
+      "edicao": "2023",
+      "segmento": "Ensino Fundamental II",
+      "valor": 250.0
+    },
+    {
+      "edicao": "2024",
+      "segmento": "Educação Infantil",
+      "valor": 268.01
+    },
+    {
+      "edicao": "2024",
+      "segmento": "Ensino Fundamental I",
+      "valor": 562.36
+    },
+    {
+      "edicao": "2024",
+      "segmento": "Ensino Fundamental II",
+      "valor": 870.8
+    },
+    {
+      "edicao": "2025",
+      "segmento": "Educação Infantil",
+      "valor": 268.01
+    },
+    {
+      "edicao": "2025",
+      "segmento": "Ensino Fundamental I",
+      "valor": 562.36
+    },
+    {
+      "edicao": "2025",
+      "segmento": "Ensino Fundamental II",
+      "valor": 870.8
+    },
+    {
+      "edicao": "2026",
+      "segmento": "Educação Infantil",
+      "valor": 268.01
+    },
+    {
+      "edicao": "2026",
+      "segmento": "Ensino Fundamental I",
+      "valor": 562.36
+    },
+    {
+      "edicao": "2026",
+      "segmento": "Ensino Fundamental II",
+      "valor": 870.8
+    }
+  ],
+  "curso": {
+    "nome": "Curso Renovando a Mente do Educador",
+    "valor": 289.0,
+    "validade": "Ano letivo 2027",
+    "unidade": "por pessoa"
+  }
 }
