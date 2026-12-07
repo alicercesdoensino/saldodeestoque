@@ -16,7 +16,7 @@ const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', '
 let CAT = null, porChave = {};
 let carrinho = []; // [{ chave, qtd }]
 const sel = { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 };
-let dados = { semNumero: false }, projeto = '', pagamento = { forma: '', parcelas: '' }, curso = '';
+let dados = { semNumero: false }, projeto = '', pagamento = { forma: '', parcelas: '' }, curso = '', tipoPessoa = '';
 let enviando = false, alocacaoAtual = null;
 
 /* Código único do envio: se a internet cair e a família tentar de novo, o servidor reconhece e não duplica. */
@@ -80,26 +80,22 @@ function tela() {
     app.innerHTML = `<section class="panel fechado"><h1>Formulário pausado</h1><p>${esc(CAT.mensagem)}</p></section>`;
     return;
   }
-  app.innerHTML = `<div class="pub-intro page-heading"><div><div class="eyebrow">PONTA DE ESTOQUE · FAMÍLIAS EDUCADORAS</div><h1>Solicite seus materiais</h1>
-    <p class="subtitle">Escolha os materiais, informe seus dados e o projeto do qual você participa. Mostramos apenas o que está disponível agora. Ao enviar, os itens ficam reservados para você e a equipe da Alicerces entra em contato para concluir a compra.</p></div></div>
-    <section class="panel" aria-labelledby="p1"><div class="passo"><span class="numero">1</span><div><h2 id="p1">Escolha os materiais</h2><p>Você pode adicionar vários itens: faixas, matérias e acabamentos diferentes.</p></div></div>
+  const temOutro = CAT.projetos.some(p => /^outro/i.test(p.nome));
+  app.innerHTML = `<div class="pub-intro page-heading"><div><div class="eyebrow">PONTA DE ESTOQUE · MATERIAIS ALICERCES</div><h1>Solicite seus materiais</h1>
+    <p class="subtitle">Escolha o projeto, os materiais e informe os dados de quem está comprando. Mostramos apenas o que está disponível agora. Ao enviar, os itens ficam reservados e a equipe da Alicerces entra em contato.</p></div></div>
+    <section class="panel" aria-labelledby="p3"><div class="passo"><span class="numero">1</span><div><h2 id="p3">Projeto de origem *</h2><p>Escolha o projeto pelo qual esta solicitação está sendo feita.${temOutro ? ' Se não participa de nenhum deles, escolha <strong>Outro</strong>.' : ''}</p></div></div>
+      <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Projeto de origem</legend><div class="projeto-opcoes ${CAT.projetos.length > 2 ? 'tres' : ''}">${CAT.projetos.map(p => `<label class="projeto-op"><input type="radio" name="projeto" value="${esc(p.id)}" ${projeto === p.id ? 'checked' : ''}><span><strong>${esc(p.nome)}</strong>${p.coordenacao ? `<small>Coordenação: ${esc(p.coordenacao)}</small>` : ''}</span></label>`).join('')}</div></fieldset>
+    </section>
+    <section class="panel" aria-labelledby="p1"><div class="passo"><span class="numero">2</span><div><h2 id="p1">Escolha os materiais</h2><p>Você pode adicionar vários itens: faixas, matérias e acabamentos diferentes.</p></div></div>
       <div id="seletor"></div><div class="carrinho" id="carrinho" aria-live="polite"></div></section>
     <form id="dados-form" novalidate autocomplete="on">
-      <section class="panel" aria-labelledby="pcurso"><div class="passo"><span class="numero">2</span><div><h2 id="pcurso">Curso Renovando a Mente do Educador *</h2><p>Precisa do curso Renovando a Mente do Educador?</p></div></div>
-        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Precisa do curso Renovando a Mente do Educador?</legend><div class="curso-opcoes">${['Sim', 'Não'].map(v => `<label class="projeto-op"><input type="radio" name="curso" value="${v}" ${curso === v ? 'checked' : ''}><span><strong>${v}</strong></span></label>`).join('')}</div></fieldset>
+      <section class="panel" aria-labelledby="pcurso"><div class="passo"><span class="numero">3</span><div><h2 id="pcurso">Curso Renovando a Mente do Educador *</h2><p>Deseja o curso Renovando a Mente do Educador?</p></div></div>
+        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Deseja o curso Renovando a Mente do Educador?</legend><div class="curso-opcoes">${['Sim', 'Não'].map(v => `<label class="projeto-op"><input type="radio" name="curso" value="${v}" ${curso === v ? 'checked' : ''}><span><strong>${v}</strong></span></label>`).join('')}</div></fieldset>
       </section>
-      <section class="panel" aria-labelledby="p2"><div class="passo"><span class="numero">3</span><div><h2 id="p2">Seus dados</h2><p>Dados de quem está comprando, para emitir a venda. Campos com * são obrigatórios.</p></div></div>
-        <div class="form-row">${campo('Nome completo', 'nome', 'text', 'autocomplete="name" maxlength="150"')}</div>
-        <div class="form-row">${campo('CPF', 'cpf', 'text', 'inputmode="numeric" maxlength="14" placeholder="000.000.000-00" data-mask="cpf"')}${campo('RG', 'rg', 'text', 'maxlength="20"')}${campo('Data de nascimento', 'nascimento', 'text', 'inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mask="data" autocomplete="bday"')}</div>
-        <div class="form-row">${campo('Telefone (com DDD)', 'telefone', 'tel', 'inputmode="tel" maxlength="15" placeholder="(00) 00000-0000" data-mask="tel" autocomplete="tel"')}${campo('E-mail', 'email', 'email', 'autocomplete="email" maxlength="150"')}</div>
-        <h3 class="sec-title" style="margin-top:6px">Endereço</h3>
-        <div class="form-row">${campo('CEP <span class="cep-status" id="cep-status"></span>', 'cep', 'text', 'inputmode="numeric" maxlength="9" placeholder="00000-000" data-mask="cep" autocomplete="postal-code"')}${campo('Rua / logradouro', 'logradouro', 'text', 'autocomplete="address-line1" maxlength="150"')}</div>
-        <div class="form-row"><div class="campo-num">${campo('Número', 'numero', 'text', 'maxlength="10" inputmode="numeric"' + (dados.semNumero ? ' disabled' : ''))}<label class="check-field"><input type="checkbox" id="sem-numero" ${dados.semNumero ? 'checked' : ''}> Sem número</label></div>${campo('Complemento', 'complemento', 'text', 'maxlength="80" placeholder="Apto, bloco, casa…"', false)}</div>
-        <div class="form-row">${campo('Bairro', 'bairro', 'text', 'maxlength="80"')}${campo('Município', 'municipio', 'text', 'maxlength="80" autocomplete="address-level2"')}<label class="field">UF *<select name="uf" required autocomplete="address-level1"><option value="">Selecione</option>${UFS.map(u => `<option ${dados.uf === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
+      <section class="panel" aria-labelledby="p2"><div class="passo"><span class="numero">4</span><div><h2 id="p2">Dados para a venda *</h2><p>Esta venda será gerada para uma pessoa física ou para uma pessoa jurídica? Todos os campos com * são obrigatórios.</p></div></div>
+        <fieldset style="border:0;padding:0;margin:0 0 18px"><legend class="sr-only">Tipo de comprador</legend><div class="curso-opcoes tipo-pessoa">${[['Física', 'Pessoa física', 'CPF'], ['Jurídica', 'Pessoa jurídica', 'CNPJ']].map(([v, t, d]) => `<label class="projeto-op"><input type="radio" name="tipoPessoa" value="${v}" ${tipoPessoa === v ? 'checked' : ''}><span><strong>${t}</strong><small>${d}</small></span></label>`).join('')}</div></fieldset>
+        <div id="dados-campos">${camposDados()}</div>
         <div class="armadilha" aria-hidden="true"><label>Não preencha<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
-      </section>
-      <section class="panel" aria-labelledby="p3"><div class="passo"><span class="numero">4</span><div><h2 id="p3">Projeto de origem *</h2><p>Escolha o projeto do qual a sua família participa.</p></div></div>
-        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Projeto de origem</legend><div class="projeto-opcoes">${CAT.projetos.map(p => `<label class="projeto-op"><input type="radio" name="projeto" value="${esc(p.id)}" ${projeto === p.id ? 'checked' : ''}><span><strong>${esc(p.nome)}</strong><small>Coordenação: ${esc(p.coordenacao)}</small></span></label>`).join('')}</div></fieldset>
       </section>
       <section class="panel" aria-labelledby="p4"><div class="passo"><span class="numero">5</span><div><h2 id="p4">Forma de pagamento *</h2><p>Como você prefere pagar. A cobrança é feita depois, quando a equipe entrar em contato.</p></div></div>
         <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Forma de pagamento</legend><div class="pagto-opcoes">${FORMAS.map(f => `<label class="projeto-op"><input type="radio" name="pagto" value="${esc(f.v)}" ${pagamento.forma === f.v ? 'checked' : ''}><span><strong>${esc(f.v)}</strong><small>${esc(f.d)}</small></span></label>`).join('')}</div></fieldset>
@@ -110,6 +106,29 @@ function tela() {
   const f = $('dados-form');
   Object.keys(dados).forEach(k => { if (f[k] && typeof dados[k] === 'string') f[k].value = dados[k]; });
   desenharSeletor(); desenharCarrinho();
+}
+/** Campos do comprador conforme pessoa física ou jurídica (telefone, e-mail e endereço nos dois). */
+function camposDados() {
+  if (!tipoPessoa) return '<p class="carrinho-vazio">Escolha acima se a venda é para pessoa física ou jurídica para preencher os dados.</p>';
+  const pf = tipoPessoa === 'Física';
+  return (pf ? `
+    <div class="form-row">${campo('Nome completo', 'nome', 'text', 'autocomplete="name" maxlength="150"')}</div>
+    <div class="form-row">${campo('CPF', 'cpf', 'text', 'inputmode="numeric" maxlength="14" placeholder="000.000.000-00" data-mask="cpf"')}${campo('RG', 'rg', 'text', 'maxlength="20"')}${campo('Data de nascimento', 'nascimento', 'text', 'inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mask="data" autocomplete="bday"')}</div>` : `
+    <div class="form-row">${campo('Razão social', 'razao', 'text', 'autocomplete="organization" maxlength="150"')}${campo('Nome fantasia', 'fantasia', 'text', 'maxlength="150"')}</div>
+    <div class="form-row">${campo('CNPJ', 'cnpj', 'text', 'maxlength="18" placeholder="00.000.000/0000-00" data-mask="cnpj" autocapitalize="characters"')}</div>`) + `
+    <div class="form-row">${campo('Telefone (com DDD)', 'telefone', 'tel', 'inputmode="tel" maxlength="15" placeholder="(00) 00000-0000" data-mask="tel" autocomplete="tel"')}${campo('E-mail', 'email', 'email', 'autocomplete="email" maxlength="150"')}</div>
+    <h3 class="sec-title" style="margin-top:6px">Endereço</h3>
+    <div class="form-row">${campo('CEP <span class="cep-status" id="cep-status"></span>', 'cep', 'text', 'inputmode="numeric" maxlength="9" placeholder="00000-000" data-mask="cep" autocomplete="postal-code"')}${campo('Rua / logradouro', 'logradouro', 'text', 'autocomplete="address-line1" maxlength="150"')}</div>
+    <div class="form-row"><div class="campo-num">${campo('Número', 'numero', 'text', 'maxlength="10" inputmode="numeric"' + (dados.semNumero ? ' disabled' : ''))}<label class="check-field"><input type="checkbox" id="sem-numero" ${dados.semNumero ? 'checked' : ''}> Sem número</label></div>${campo('Complemento', 'complemento', 'text', 'maxlength="80" placeholder="Apto, bloco, sala…"', false)}</div>
+    <div class="form-row">${campo('Bairro', 'bairro', 'text', 'maxlength="80"')}${campo('Município', 'municipio', 'text', 'maxlength="80" autocomplete="address-level2"')}<label class="field">UF *<select name="uf" required autocomplete="address-level1"><option value="">Selecione</option>${UFS.map(u => `<option ${dados.uf === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>`;
+}
+/** Redesenha os campos ao trocar PF/PJ, mantendo o que já foi digitado. */
+function trocarTipoPessoa(v) {
+  tipoPessoa = v;
+  $('dados-campos').innerHTML = camposDados();
+  const f = $('dados-form');
+  Object.keys(dados).forEach(k => { if (f[k] && f[k].tagName && typeof dados[k] === 'string') f[k].value = dados[k]; });
+  const primeiro = f.querySelector('#dados-campos input'); if (primeiro) primeiro.focus();
 }
 function campo(rotulo, nome, tipo, extra = '', req = true) {
   return `<label class="field">${rotulo}${req ? ' *' : ''}<input type="${tipo}" name="${nome}" ${req ? 'required' : ''} ${extra}></label>`;
@@ -184,8 +203,20 @@ const MASCARAS = {
   cpf: v => dig(v).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'),
   cep: v => dig(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2'),
   tel: v => { const d = dig(v).slice(0, 11); return d.length <= 10 ? d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2') : d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2'); },
-  data: v => dig(v).slice(0, 8).replace(/(\d{2})(\d)/, '$1/$2').replace(/(\d{2})(\d)/, '$1/$2')
+  data: v => dig(v).slice(0, 8).replace(/(\d{2})(\d)/, '$1/$2').replace(/(\d{2})(\d)/, '$1/$2'),
+  cnpj: v => {
+    const c = String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    const t = c.slice(0, 12) + c.slice(12).replace(/\D/g, '').slice(0, 2);
+    return t.replace(/^(.{2})(.{1,3})?(.{1,3})?(.{1,4})?(.{1,2})?$/, (m, a, b, c2, d, e) => a + (b ? '.' + b : '') + (c2 ? '.' + c2 : '') + (d ? '/' + d : '') + (e ? '-' + e : ''));
+  }
 };
+/** CNPJ numérico ou alfanumérico (padrão da Receita a partir de 2026): 12 caracteres + 2 dígitos verificadores. */
+function cnpjValido(v) {
+  const c = String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  const dv = n => { let s = 0, p = 2; for (let i = n - 1; i >= 0; i--) { s += (c.charCodeAt(i) - 48) * p; p = p === 9 ? 2 : p + 1; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
+}
 function cpfValido(cpf) {
   const c = dig(cpf); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
   const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
@@ -215,10 +246,16 @@ async function buscarCep(cep) {
 function validarDados(f) {
   const msg = (n, ok, texto) => { if (f[n]) f[n].setCustomValidity(ok ? '' : texto); };
   const v = n => (f[n] && f[n].value || '').trim();
-  msg('nome', v('nome').split(/\s+/).length >= 2 && v('nome').length >= 5, 'Informe nome e sobrenome.');
-  msg('cpf', cpfValido(v('cpf')), 'CPF inválido. Confira os números.');
-  msg('rg', dig(v('rg')).length >= 4, 'Informe o RG.');
-  msg('nascimento', !!dataIso(v('nascimento')), 'Use o formato dd/mm/aaaa.');
+  if (tipoPessoa === 'Física') {
+    msg('nome', v('nome').split(/\s+/).length >= 2 && v('nome').length >= 5, 'Informe nome e sobrenome.');
+    msg('cpf', cpfValido(v('cpf')), 'CPF inválido. Confira os números.');
+    msg('rg', dig(v('rg')).length >= 4, 'Informe o RG.');
+    msg('nascimento', !!dataIso(v('nascimento')), 'Use o formato dd/mm/aaaa.');
+  } else {
+    msg('razao', v('razao').length >= 3, 'Informe a razão social.');
+    msg('fantasia', v('fantasia').length >= 2, 'Informe o nome fantasia.');
+    msg('cnpj', cnpjValido(v('cnpj')), 'CNPJ inválido. Confira os números.');
+  }
   msg('telefone', [10, 11].includes(dig(v('telefone')).length), 'Informe DDD + número.');
   msg('cep', dig(v('cep')).length === 8, 'CEP com 8 números.');
   msg('numero', dados.semNumero || !!v('numero'), 'Informe o número ou marque "Sem número".');
@@ -228,7 +265,9 @@ function validarDados(f) {
 /* ---------- Revisão e envio ---------- */
 function pedidoAgrupado() { return carrinho.map(c => ({ chave: c.chave, qtd: c.qtd })); }
 function compradorDoForm(f) {
-  return { nome: f.nome.value, cpf: f.cpf.value, rg: f.rg.value, nascimento: dataIso(f.nascimento.value), cep: f.cep.value, logradouro: f.logradouro.value,
+  const pf = tipoPessoa === 'Física', val = n => (f[n] ? f[n].value : '');
+  return { tipoPessoa, nome: pf ? val('nome') : val('razao'), razaoSocial: pf ? '' : val('razao'), nomeFantasia: pf ? '' : val('fantasia'), cnpj: pf ? '' : val('cnpj'),
+    cpf: pf ? val('cpf') : '', rg: pf ? val('rg') : '', nascimento: pf ? dataIso(val('nascimento')) : '', cep: f.cep.value, logradouro: f.logradouro.value,
     numero: dados.semNumero ? '' : f.numero.value, semNumero: !!dados.semNumero, complemento: f.complemento.value, bairro: f.bairro.value, municipio: f.municipio.value,
     uf: f.uf.value, telefone: f.telefone.value, email: f.email.value };
 }
@@ -236,18 +275,19 @@ async function revisar(e) {
   e.preventDefault();
   const f = e.target, erro = $('erro-geral');
   erro.textContent = '';
-  if (!carrinho.length) { erro.textContent = 'Adicione pelo menos um material no passo 1.'; $('seletor').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  if (carrinho.some(c => c.qtd > (porChave[c.chave] ? porChave[c.chave].disponivel : 0))) { erro.textContent = 'Algum item passou do saldo disponível. Ajuste as quantidades no passo 1.'; return; }
-  if (!curso) { erro.textContent = 'Responda no passo 2 se precisa do curso Renovando a Mente do Educador.'; $('pcurso').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const ir = id => { const el = $(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  if (!projeto) { erro.textContent = 'Escolha o projeto de origem no passo 1.'; ir('p3'); return; }
+  if (!carrinho.length) { erro.textContent = 'Adicione pelo menos um material no passo 2.'; ir('seletor'); return; }
+  if (carrinho.some(c => c.qtd > (porChave[c.chave] ? porChave[c.chave].disponivel : 0))) { erro.textContent = 'Algum item passou do saldo disponível. Ajuste as quantidades no passo 2.'; return; }
+  if (!curso) { erro.textContent = 'Responda no passo 3 se deseja o curso Renovando a Mente do Educador.'; ir('pcurso'); return; }
+  if (!tipoPessoa) { erro.textContent = 'Escolha no passo 4 se a venda é para pessoa física ou jurídica.'; ir('p2'); return; }
   if (!validarDados(f)) return;
-  if (!f.querySelector('[name=projeto]:checked')) { erro.textContent = 'Escolha o projeto de origem no passo 4.'; return; }
-  projeto = f.querySelector('[name=projeto]:checked').value;
   if (!pagamento.forma) { erro.textContent = 'Escolha a forma de pagamento no passo 5.'; $('p4').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (pagamento.forma === 'Crédito' && !pagamento.parcelas) { erro.textContent = 'Escolha em quantas parcelas no crédito (passo 5).'; $('parcelas-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const b = $('btn-revisar'); b.disabled = true; b.textContent = 'Conferindo o estoque…';
   try {
     const r = await api('simularReserva', { itens: pedidoAgrupado() });
-    if (r.faltas && r.faltas.length) { await recarregarCatalogo(); erro.textContent = 'O estoque de alguns itens mudou agora há pouco. Confira os avisos no passo 1.'; return; }
+    if (r.faltas && r.faltas.length) { await recarregarCatalogo(); erro.textContent = 'O estoque de alguns itens mudou agora há pouco. Confira os avisos no passo 2.'; return; }
     alocacaoAtual = r.alocacao;
     mostrarResumo(f);
   } catch (err) { erro.textContent = err.message; }
@@ -264,10 +304,12 @@ function mostrarResumo(f, aviso) {
       ${aviso ? `<div class="notice">${esc(aviso)}</div>` : ''}
       <div class="resumo-bloco"><h3>Materiais</h3><div class="table-wrap"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th class="num">QTD</th><th>EDIÇÃO RESERVADA</th></tr></thead><tbody>${linhas}</tbody></table></div></div>
       <div class="detail-grid">
-        <div class="info-box"><h3>Comprador</h3><dl class="info-list"><div><dt>Nome</dt><dd>${esc(c.nome)}</dd></div><div><dt>CPF</dt><dd>${esc(c.cpf)}</dd></div><div><dt>Telefone</dt><dd>${esc(c.telefone)}</dd></div><div><dt>E-mail</dt><dd>${esc(c.email)}</dd></div></dl></div>
-        <div class="info-box"><h3>Entrega e projeto</h3><dl class="info-list"><div><dt>Endereço</dt><dd>${esc(c.logradouro)}, ${esc(c.semNumero ? 'S/N' : c.numero)}${c.complemento ? ' – ' + esc(c.complemento) : ''}<br>${esc(c.bairro)} – ${esc(c.municipio)}/${esc(c.uf)}<br>CEP ${esc(c.cep)}</dd></div><div><dt>Projeto</dt><dd>${esc(p.nome)}<br><small style="color:var(--muted)">Coordenação: ${esc(p.coordenacao)}</small></dd></div><div><dt>Pagamento</dt><dd>${esc(descPagamento())}</dd></div><div><dt>Curso Renovando a Mente do Educador</dt><dd>${esc(curso)}</dd></div></dl></div>
+        <div class="info-box"><h3>Comprador · pessoa ${tipoPessoa === 'Física' ? 'física' : 'jurídica'}</h3><dl class="info-list">${tipoPessoa === 'Física'
+          ? `<div><dt>Nome</dt><dd>${esc(c.nome)}</dd></div><div><dt>CPF</dt><dd>${esc(c.cpf)}</dd></div>`
+          : `<div><dt>Razão social</dt><dd>${esc(c.razaoSocial)}</dd></div><div><dt>Nome fantasia</dt><dd>${esc(c.nomeFantasia)}</dd></div><div><dt>CNPJ</dt><dd>${esc(c.cnpj)}</dd></div>`}<div><dt>Telefone</dt><dd>${esc(c.telefone)}</dd></div><div><dt>E-mail</dt><dd>${esc(c.email)}</dd></div></dl></div>
+        <div class="info-box"><h3>Entrega e projeto</h3><dl class="info-list"><div><dt>Endereço</dt><dd>${esc(c.logradouro)}, ${esc(c.semNumero ? 'S/N' : c.numero)}${c.complemento ? ' – ' + esc(c.complemento) : ''}<br>${esc(c.bairro)} – ${esc(c.municipio)}/${esc(c.uf)}<br>CEP ${esc(c.cep)}</dd></div><div><dt>Projeto</dt><dd>${esc(p.nome)}${p.coordenacao ? `<br><small style="color:var(--muted)">Coordenação: ${esc(p.coordenacao)}</small>` : ''}</dd></div><div><dt>Pagamento</dt><dd>${esc(descPagamento())}</dd></div><div><dt>Curso Renovando a Mente do Educador</dt><dd>${esc(curso)}</dd></div></dl></div>
       </div>
-      <div class="detail-note">Ao confirmar, os materiais ficam reservados para você${CAT.prazoReservaDias ? ` por até ${CAT.prazoReservaDias} dia(s)` : ''}. Este formulário não faz cobrança: a equipe da Alicerces confere os dados e entra em contato para concluir a compra.</div>
+      <div class="detail-note">Ao confirmar, os materiais ficam reservados para você${CAT.prazoReservaDias ? ` por até ${CAT.prazoReservaDias} dia(s)` : ''}. Este formulário não faz cobrança: após a validação pelo projeto de origem, nossa equipe entra em contato com o valor total com frete e o link de pagamento.</div>
       <p class="form-error" id="erro-envio" role="alert"></p>
       <div class="form-actions"><button type="button" class="button secondary" data-fechar>Voltar e corrigir</button><button type="button" class="button orange" id="btn-enviar">Confirmar e enviar</button></div>
     </div>`;
@@ -306,16 +348,17 @@ function sucesso(r) {
   const fmt = v => v ? new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR') + (String(v).length > 10 ? ' às ' + String(v).slice(11, 16) : '') : '';
   app.innerHTML = `<section class="panel sucesso" aria-labelledby="ok-titulo"><div class="selo" aria-hidden="true">✓</div>
     <h1 id="ok-titulo">Solicitação recebida${r.nome ? ', ' + esc(r.nome) : ''}!</h1>
+    <p class="msg-final">Sua solicitação de materiais foi recebida. Após a validação pelo projeto de origem, um colaborador de nossa equipe entrará em contato para informar o valor total com frete e enviar o link de pagamento.</p>
     <p class="subtitle">Guarde o número abaixo. Ele identifica o seu pedido.</p>
     <div class="protocolo">${esc(r.numero)}</div>
     <p class="subtitle">Projeto ${esc(r.projeto)}${r.pagamento ? ' · pagamento: ' + esc(r.pagamento) : ''}${r.curso ? ' · curso Renovando a Mente: ' + esc(r.curso) : ''} · enviada em ${fmt(r.criadoEm)}${r.reservaAte ? `<br>Os materiais estão reservados até <strong>${fmt(r.reservaAte)}</strong>.` : '<br>Os materiais estão reservados para você.'}</p>
     <div class="table-wrap tabela-sucesso"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th>EDIÇÃO</th><th class="num">QTD</th></tr></thead><tbody>
       ${r.itens.map(i => `<tr><td>${esc(i.faixa)} · ${i.tipo === KIT ? 'Kit completo' : esc(i.materia)} · ${esc(String(i.acabamento).toLowerCase())}</td><td>${esc(i.edicao)}</td><td class="num">${i.qtd}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="subtitle" style="margin:22px auto 0;max-width:560px">Próximo passo: a equipe da Alicerces confere os seus dados e entra em contato por telefone ou e-mail para concluir a compra. Nenhum pagamento foi feito por este formulário.</p>
+    <p class="subtitle" style="margin:22px auto 0;max-width:560px">Nenhum pagamento foi feito por este formulário.</p>
     <div class="form-actions" style="justify-content:center"><button type="button" class="button secondary" id="nova">Fazer outra solicitação</button></div></section>`;
   app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
-  $('nova').onclick = () => { carrinho = []; pagamento = { forma: '', parcelas: '' }; curso = ''; Object.assign(sel, { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 }); recarregarCatalogo(true); };
+  $('nova').onclick = () => { carrinho = []; pagamento = { forma: '', parcelas: '' }; curso = ''; tipoPessoa = ''; projeto = ''; dados = { semNumero: false }; Object.assign(sel, { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 }); recarregarCatalogo(true); };
 }
 
 /* ---------- Catálogo ---------- */
@@ -352,6 +395,7 @@ document.addEventListener('change', e => {
   if (id === 'sem-numero') { dados.semNumero = t.checked; const n = $('dados-form').numero; n.disabled = t.checked; if (t.checked) { n.value = ''; n.setCustomValidity(''); } else n.focus(); }
   if (t.name === 'projeto') { projeto = t.value; $('erro-geral').textContent = ''; }
   if (t.name === 'curso') { curso = t.value; $('erro-geral').textContent = ''; }
+  if (t.name === 'tipoPessoa') { trocarTipoPessoa(t.value); $('erro-geral').textContent = ''; }
   if (t.name === 'pagto') { pagamento.forma = t.value; if (t.value !== 'Crédito') pagamento.parcelas = ''; $('parcelas-box').innerHTML = caixaParcelas(); $('erro-geral').textContent = ''; const p1 = document.querySelector('[name=parcelas]'); if (p1) p1.focus(); }
   if (t.name === 'parcelas') { pagamento.parcelas = t.value; $('erro-geral').textContent = ''; }
   if (t.form && t.form.id === 'dados-form' && t.name && t.type !== 'radio' && t.type !== 'checkbox') dados[t.name] = t.value;
@@ -381,6 +425,7 @@ document.addEventListener('focusout', e => {
   const t = e.target;
   if (t.name === 'cpf' && t.value) t.setCustomValidity(cpfValido(t.value) ? '' : 'CPF inválido. Confira os números.');
   if (t.name === 'nascimento' && t.value) t.setCustomValidity(dataIso(t.value) ? '' : 'Data inválida. Use dd/mm/aaaa.');
+  if (t.name === 'cnpj' && t.value) t.setCustomValidity(cnpjValido(t.value) ? '' : 'CNPJ inválido. Confira os números.');
 });
 
 recarregarCatalogo(true);
