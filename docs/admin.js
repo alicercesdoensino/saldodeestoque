@@ -262,7 +262,7 @@ function render() {
   const y = window.scrollY, mesma = main.dataset.pagina === page;
   main.dataset.pagina = page;
   main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, referencia: referenciaPage, saldo: saldoPage, configuracoes: configPage }[page])();
-  if (page === 'saldo' && window.SaldoView) window.SaldoView.montar($('saldo-equipe'), window.SaldoView.combosDeMateriais(mats(), edicoesAtivas()), D.agora);
+  if (page === 'saldo' && window.SaldoView) window.SaldoView.montar($('saldo-equipe'), window.SaldoView.combosDeMateriais(mats(), edicoesAtivas()), D.agora, [...edicoesAtivas()].sort());
   if (mesma) window.scrollTo(0, y);
 }
 
@@ -376,9 +376,9 @@ function solicitacoesPage() {
       <label class="mini" style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)">De <input type="date" id="de-sol" value="${esc(SF.de)}"></label>
       <label class="mini" style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)">Até <input type="date" id="ate-sol" value="${esc(SF.ate)}"></label>
       <span class="spacer"></span><small style="color:var(--muted)">${lista.length} solicitação(ões)</small></div>
-    <section class="panel" style="padding:0"><div class="table-wrap">${lista.length ? `<table><thead><tr><th>Nº</th><th>DATA</th><th>FAMÍLIA</th><th>PROJETO</th><th>PAGAMENTO</th><th class="num">ITENS</th><th>STATUS</th><th>RESERVA ATÉ</th></tr></thead><tbody>
+    <section class="panel" style="padding:0"><div class="table-wrap">${lista.length ? `<table><thead><tr><th>Nº</th><th>DATA</th><th>FAMÍLIA</th><th>PROJETO</th><th>PAGAMENTO</th><th>CURSO RME</th><th class="num">ITENS</th><th>STATUS</th><th>RESERVA ATÉ</th></tr></thead><tbody>
       ${lista.map(s => { const vence = s.STATUS === ST().RESERVADO && s.RESERVA_ATE; const perto = vence && String(s.RESERVA_ATE) < somarHorasIso(agora, 24);
-        return `<tr class="clicavel" data-action="abrir-sol" data-id="${esc(s.ID_SOLICITACAO)}"><td><button class="school-link" data-action="abrir-sol" data-id="${esc(s.ID_SOLICITACAO)}">${esc(s.ID_SOLICITACAO)}</button></td><td>${dataHora(s.CRIADO_EM)}</td><td><strong>${esc(s.NOME)}</strong><span class="secondary-text">${esc(s.MUNICIPIO)} · ${esc(s.UF)}</span></td><td>${esc(s.PROJETO)}</td><td>${esc(pagtoTexto(s))}</td><td class="num">${n0(s.QTD_TOTAL)}</td><td>${pillStatus(s.STATUS)}</td><td>${vence ? `<span class="prazo ${perto ? 'vencendo' : ''}">${dataHora(s.RESERVA_ATE)}</span>` : '<span class="prazo">—</span>'}</td></tr>`; }).join('')}
+        return `<tr class="clicavel" data-action="abrir-sol" data-id="${esc(s.ID_SOLICITACAO)}"><td><button class="school-link" data-action="abrir-sol" data-id="${esc(s.ID_SOLICITACAO)}">${esc(s.ID_SOLICITACAO)}</button></td><td>${dataHora(s.CRIADO_EM)}</td><td><strong>${esc(s.NOME)}</strong><span class="secondary-text">${esc(s.MUNICIPIO)} · ${esc(s.UF)}</span></td><td>${esc(s.PROJETO)}</td><td>${esc(pagtoTexto(s))}</td><td>${s.CURSO_RME === 'Sim' ? '<span class="pill orange">Sim</span>' : esc(s.CURSO_RME || '—')}</td><td class="num">${n0(s.QTD_TOTAL)}</td><td>${pillStatus(s.STATUS)}</td><td>${vence ? `<span class="prazo ${perto ? 'vencendo' : ''}">${dataHora(s.RESERVA_ATE)}</span>` : '<span class="prazo">—</span>'}</td></tr>`; }).join('')}
     </tbody></table>` : vazio('Nenhuma solicitação com esses filtros.')}</div></section>`;
 }
 function somarHorasIso(iso, h) {
@@ -399,7 +399,7 @@ function abrirSolicitacao(id, manterAba) {
   const dl = (r, v) => `<div><dt>${r}</dt><dd>${v || '—'}</dd></div>`;
   const prazoCfg = Number(D.config.PRAZO_RESERVA_DIAS) > 0;
   detail.dataset.id = id;
-  $('detail-content').innerHTML = `<div class="dialog-head"><div><div class="eyebrow">SOLICITAÇÃO</div><h2 id="detail-title">${esc(s.ID_SOLICITACAO)} · ${esc(s.NOME)}</h2><p>Enviada em ${dataHora(s.CRIADO_EM)} · ${esc(s.PROJETO)} · atualizada por ${esc(s.ATUALIZADO_POR || '—')} em ${dataHora(s.ATUALIZADO_EM)}</p><div class="detail-summary">${pillStatus(s.STATUS)}${s.STATUS === ST().RESERVADO && s.RESERVA_ATE ? `<span class="pill orange">reserva até ${dataHora(s.RESERVA_ATE)}</span>` : ''}<span class="pill">${n0(s.QTD_TOTAL)} unidade(s)</span>${s.FORMA_PAGAMENTO ? `<span class="pill teal">${esc(pagtoTexto(s))}</span>` : ''}</div></div><button type="button" class="icon-button" data-action="fechar-detalhe" aria-label="Fechar">×</button></div>
+  $('detail-content').innerHTML = `<div class="dialog-head"><div><div class="eyebrow">SOLICITAÇÃO</div><h2 id="detail-title">${esc(s.ID_SOLICITACAO)} · ${esc(s.NOME)}</h2><p>Enviada em ${dataHora(s.CRIADO_EM)} · ${esc(s.PROJETO)} · atualizada por ${esc(s.ATUALIZADO_POR || '—')} em ${dataHora(s.ATUALIZADO_EM)}</p><div class="detail-summary">${pillStatus(s.STATUS)}${s.STATUS === ST().RESERVADO && s.RESERVA_ATE ? `<span class="pill orange">reserva até ${dataHora(s.RESERVA_ATE)}</span>` : ''}<span class="pill">${n0(s.QTD_TOTAL)} unidade(s)</span>${s.FORMA_PAGAMENTO ? `<span class="pill teal">${esc(pagtoTexto(s))}</span>` : ''}${s.CURSO_RME === 'Sim' ? '<span class="pill orange">precisa do curso Renovando a Mente</span>' : ''}</div></div><button type="button" class="icon-button" data-action="fechar-detalhe" aria-label="Fechar">×</button></div>
   <div class="dialog-body">
     ${trans.length ? `<div class="info-box"><h3>Próximo passo</h3><p class="subtitle" style="margin:-10px 0 12px">Ao confirmar a venda, a reserva vira baixa definitiva. Ao cancelar, os itens voltam para o saldo disponível.</p><div class="acoes-status">${trans.map(t => { const [r, k] = ROTULO_ACAO(t); return btn(r, 'mudar-status', k, `data-id="${esc(id)}" data-status="${esc(t)}"`); }).join('')}${s.STATUS === ST().RESERVADO && prazoCfg ? btn('Renovar prazo da reserva', 'renovar-prazo', 'secondary', `data-id="${esc(id)}"`) : ''}</div></div>` :
       `<div class="detail-note">${s.STATUS === ST().CONFIRMADA ? 'Venda confirmada: os itens já saíram do estoque físico.' : s.STATUS === ST().EXPIRADA ? 'A reserva venceu e os itens voltaram ao saldo disponível. Se a família ainda quiser, peça um novo envio do formulário.' : 'Solicitação cancelada: os itens voltaram ao saldo disponível.'}</div>`}
@@ -409,7 +409,7 @@ function abrirSolicitacao(id, manterAba) {
     </tbody></table></div>
     <div class="detail-grid" style="margin-top:22px">
       <div class="info-box"><h3>Comprador ${btn('Copiar dados', 'copiar-dados', 'text', `data-id="${esc(id)}" style="float:right"`)}</h3><dl class="info-list">
-        ${dl('Nome completo', esc(s.NOME))}${dl('CPF', esc(s.CPF))}${dl('RG', esc(s.RG))}${dl('Nascimento', data(s.NASCIMENTO))}${dl('Pagamento', esc(pagtoTexto(s)))}${dl('Telefone', `<a class="text-link" href="tel:${esc(String(s.TELEFONE).replace(/\D/g, ''))}">${esc(s.TELEFONE)}</a>`)}${dl('E-mail', `<a class="text-link" href="mailto:${esc(s.EMAIL)}">${esc(s.EMAIL)}</a>`)}
+        ${dl('Nome completo', esc(s.NOME))}${dl('CPF', esc(s.CPF))}${dl('RG', esc(s.RG))}${dl('Nascimento', data(s.NASCIMENTO))}${dl('Pagamento', esc(pagtoTexto(s)))}${dl('Curso Renovando a Mente do Educador', esc(s.CURSO_RME || '—'))}${dl('Telefone', `<a class="text-link" href="tel:${esc(String(s.TELEFONE).replace(/\D/g, ''))}">${esc(s.TELEFONE)}</a>`)}${dl('E-mail', `<a class="text-link" href="mailto:${esc(s.EMAIL)}">${esc(s.EMAIL)}</a>`)}
       </dl></div>
       <div class="info-box"><h3>Endereço</h3><dl class="info-list">
         ${dl('CEP', esc(s.CEP))}${dl('Logradouro', esc(s.LOGRADOURO))}${dl('Número', esc(s.NUMERO))}${dl('Complemento', esc(s.COMPLEMENTO))}${dl('Bairro', esc(s.BAIRRO))}${dl('Município / UF', esc(s.MUNICIPIO) + ' / ' + esc(s.UF))}
@@ -441,7 +441,7 @@ async function mudarStatus(id, status) {
 function copiarDados(id) {
   const s = D.solicitacoes.find(x => x.ID_SOLICITACAO === id);
   const its = itensDe(id);
-  const txt = `Solicitação ${s.ID_SOLICITACAO} (${s.PROJETO})\nNome: ${s.NOME}\nCPF: ${s.CPF}\nRG: ${s.RG}\nNascimento: ${data(s.NASCIMENTO)}\nEndereço: ${s.LOGRADOURO}, ${s.NUMERO}${s.COMPLEMENTO ? ' – ' + s.COMPLEMENTO : ''} – ${s.BAIRRO} – ${s.MUNICIPIO}/${s.UF} – CEP ${s.CEP}\nTelefone: ${s.TELEFONE}\nE-mail: ${s.EMAIL}\nPagamento: ${pagtoTexto(s)}\nItens:\n` +
+  const txt = `Solicitação ${s.ID_SOLICITACAO} (${s.PROJETO})\nNome: ${s.NOME}\nCPF: ${s.CPF}\nRG: ${s.RG}\nNascimento: ${data(s.NASCIMENTO)}\nEndereço: ${s.LOGRADOURO}, ${s.NUMERO}${s.COMPLEMENTO ? ' – ' + s.COMPLEMENTO : ''} – ${s.BAIRRO} – ${s.MUNICIPIO}/${s.UF} – CEP ${s.CEP}\nTelefone: ${s.TELEFONE}\nE-mail: ${s.EMAIL}\nPagamento: ${pagtoTexto(s)}\nCurso Renovando a Mente do Educador: ${s.CURSO_RME || '—'}\nItens:\n` +
     its.map(i => `- ${i.QTD}× ${i.FAIXA} · ${i.TIPO === KIT ? 'Kit completo' : i.MATERIA} · ${i.ACABAMENTO} · edição ${i.EDICAO}`).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Dados copiados.'), () => toast('Não foi possível copiar automaticamente.', true));
 }
@@ -460,9 +460,9 @@ function exportarSolicitacoes() {
   const lista = filtrarSolicitacoes();
   if (!lista.length) { toast('Nenhuma solicitação para exportar com esses filtros.', true); return; }
   const linhas = [];
-  lista.forEach(s => itensDe(s.ID_SOLICITACAO).forEach(i => linhas.push([s.ID_SOLICITACAO, dataBr(s.CRIADO_EM), hora(s.CRIADO_EM), s.STATUS, s.PROJETO, s.FORMA_PAGAMENTO || '', s.FORMA_PAGAMENTO === 'Crédito' ? (s.PARCELAS || 1) : '', s.NOME, s.CPF, s.RG, dataBr(s.NASCIMENTO), s.CEP, s.LOGRADOURO, s.NUMERO, s.COMPLEMENTO, s.BAIRRO, s.MUNICIPIO, s.UF, s.TELEFONE, s.EMAIL,
+  lista.forEach(s => itensDe(s.ID_SOLICITACAO).forEach(i => linhas.push([s.ID_SOLICITACAO, dataBr(s.CRIADO_EM), hora(s.CRIADO_EM), s.STATUS, s.PROJETO, s.FORMA_PAGAMENTO || '', s.FORMA_PAGAMENTO === 'Crédito' ? (s.PARCELAS || 1) : '', s.CURSO_RME || '', s.NOME, s.CPF, s.RG, dataBr(s.NASCIMENTO), s.CEP, s.LOGRADOURO, s.NUMERO, s.COMPLEMENTO, s.BAIRRO, s.MUNICIPIO, s.UF, s.TELEFONE, s.EMAIL,
     i.SEGMENTO, i.FAIXA, i.TIPO, i.MATERIA, i.ACABAMENTO, i.EDICAO, i.QTD, i.STATUS_ITEM, s.RESERVA_ATE ? dataBr(s.RESERVA_ATE) + ' ' + hora(s.RESERVA_ATE) : '', s.OBS_INTERNAS])));
-  baixarCsv(`solicitacoes-${hoje()}.csv`, ['Nº', 'Data', 'Hora', 'Status', 'Projeto', 'Forma de pagamento', 'Parcelas', 'Nome', 'CPF', 'RG', 'Nascimento', 'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Município', 'UF', 'Telefone', 'E-mail',
+  baixarCsv(`solicitacoes-${hoje()}.csv`, ['Nº', 'Data', 'Hora', 'Status', 'Projeto', 'Forma de pagamento', 'Parcelas', 'Curso Renovando a Mente', 'Nome', 'CPF', 'RG', 'Nascimento', 'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Município', 'UF', 'Telefone', 'E-mail',
     'Segmento', 'Faixa/ano', 'Tipo', 'Matéria', 'Acabamento', 'Edição', 'Quantidade', 'Situação do item', 'Reserva até', 'Observações internas'], linhas);
   toast(`${linhas.length} linha(s) exportada(s).`);
 }
