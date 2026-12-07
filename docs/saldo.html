@@ -38,7 +38,7 @@
         // compatível com o Apps Script anterior, enquanto a nova versão não for implantada
         if (!j.ok && j.codigo === 'ACAO') { j = await chamar('catalogoPublico'); if (j.ok && j.resultado.aberto === false) throw new Error('Saldo indisponível no momento.'); }
         if (!j.ok) throw new Error(j.erro || 'Não foi possível carregar o saldo.');
-        window.SaldoView.montar(alvo, j.resultado.combos, j.resultado.geradoEm);
+        window.SaldoView.montar(alvo, j.resultado.combos, j.resultado.geradoEm, j.resultado.edicoes);
       } catch (e) {
         alvo.innerHTML = `<div class="notice">${String(e.message || 'Sem conexão com o servidor.').replace(/[<>&]/g, '')} Tente atualizar em instantes.</div>`;
       } finally { botao.disabled = false; botao.textContent = 'Atualizar'; }
