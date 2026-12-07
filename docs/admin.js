@@ -407,7 +407,7 @@ function abrirSolicitacao(id, manterAba) {
     <h4>Itens reservados por edição</h4>
     <div class="table-wrap"><table class="mini-tabela"><thead><tr><th>SEGMENTO / FAIXA</th><th>MATERIAL</th><th>ACABAMENTO</th><th>EDIÇÃO</th><th class="num">QTD</th><th class="num">PREÇO UNIT.</th><th class="num">SUBTOTAL</th><th>SITUAÇÃO</th></tr></thead><tbody>
       ${its.map(i => { const pu = precoItem(i); return `<tr><td>${esc(i.SEGMENTO)}<span class="secondary-text">${esc(i.FAIXA)}</span></td><td>${i.TIPO === KIT ? '<strong>Kit completo</strong>' : esc(i.MATERIA)}</td><td>${esc(i.ACABAMENTO)}</td><td><strong>${esc(i.EDICAO)}</strong></td><td class="num">${n0(i.QTD)}</td><td class="num">${pu === null ? '<small style="color:var(--muted)">a definir</small>' : brl(pu)}</td><td class="num">${pu === null ? '—' : '<strong>' + brl(pu * Number(i.QTD)) + '</strong>'}</td><td><span class="pill ${i.STATUS_ITEM === 'Vendido' ? 'teal' : i.STATUS_ITEM === 'Reservado' ? 'orange' : ''}">${esc(i.STATUS_ITEM)}</span></td></tr>`; }).join('')}
-    </tbody>${totalSolicitacao(its)}</table></div>
+    </tbody>${totalSolicitacao(its, s)}</table></div>
     <div class="detail-grid" style="margin-top:22px">
       <div class="info-box"><h3>Comprador ${btn('Copiar dados', 'copiar-dados', 'text', `data-id="${esc(id)}" style="float:right"`)}</h3><dl class="info-list">
         ${dl('Nome completo', esc(s.NOME))}${dl('CPF', esc(s.CPF))}${dl('RG', esc(s.RG))}${dl('Nascimento', data(s.NASCIMENTO))}${dl('Pagamento', esc(pagtoTexto(s)))}${dl('Curso Renovando a Mente do Educador', esc(s.CURSO_RME || '—'))}${dl('Telefone', `<a class="text-link" href="tel:${esc(String(s.TELEFONE).replace(/\D/g, ''))}">${esc(s.TELEFONE)}</a>`)}${dl('E-mail', `<a class="text-link" href="mailto:${esc(s.EMAIL)}">${esc(s.EMAIL)}</a>`)}
@@ -721,13 +721,15 @@ function precoItem(i) {
   const p = PRECOS.precos.find(x => String(x.edicao) === String(i.EDICAO) && x.segmento === i.SEGMENTO);
   return p ? Number(p.valor) : null;
 }
-function totalSolicitacao(its) {
+function totalSolicitacao(its, sol) {
   if (!PRECOS) return '';
   const comPreco = its.filter(i => precoItem(i) !== null && i.STATUS_ITEM !== 'Liberado');
-  if (!comPreco.length) return '';
-  const total = comPreco.reduce((a, i) => a + precoItem(i) * Number(i.QTD), 0);
+  const kits = comPreco.reduce((a, i) => a + precoItem(i) * Number(i.QTD), 0);
+  const curso = sol && sol.CURSO_RME === 'Sim' && PRECOS.curso ? Number(PRECOS.curso.valor) : 0;
+  if (!comPreco.length && !curso) return '';
   const semPreco = its.some(i => precoItem(i) === null && i.STATUS_ITEM !== 'Liberado');
-  return `<tfoot><tr><td colspan="6" class="num"><strong>Total dos kits</strong>${semPreco ? '<br><small style="color:var(--muted)">+ matérias avulsas (preço a definir)</small>' : ''}</td><td class="num"><strong>${brl(total)}</strong></td><td></td></tr></tfoot>`;
+  const linha = (rot, v, forte) => `<tr><td colspan="6" class="num">${forte ? '<strong>' + rot + '</strong>' : rot}</td><td class="num">${forte ? '<strong>' + brl(v) + '</strong>' : brl(v)}</td><td></td></tr>`;
+  return `<tfoot>${curso ? linha('Kits', kits) + linha(esc(PRECOS.curso.nome) + ` <small style="color:var(--muted)">(${esc(PRECOS.curso.validade || '')})</small>`, curso) : ''}${linha('Total' + (curso ? '' : ' dos kits'), kits + curso, true)}${semPreco ? '<tr><td colspan="6" class="num"><small style="color:var(--muted)">+ matérias avulsas (preço a definir)</small></td><td></td><td></td></tr>' : ''}</tfoot>`;
 }
 function precosPage() {
   const cab = heading('PREÇOS', 'Tabela de preços', 'Valores definidos pela diretoria para a venda dos materiais da ponta de estoque às famílias.');
@@ -738,9 +740,10 @@ function precosPage() {
   return cab + `<section class="panel" style="padding:0"><div class="table-wrap"><table class="precos-tabela"><thead><tr><th>SEGMENTO</th>${eds.map(e => `<th class="num">EDIÇÃO ${esc(e)}</th>`).join('')}</tr></thead><tbody>
       ${PRECOS.segmentos.map(seg => `<tr><td><strong>${esc(seg)}</strong><span class="secondary-text">${esc((PRECOS.faixasDoSegmento || {})[seg] || '')}</span></td>${eds.map(e => { const v = val(e, seg); return `<td class="num preco">${v === null ? '—' : brl(v)}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div></section>
+    ${PRECOS.curso ? `<section class="panel curso-preco"><div><div class="eyebrow">CURSO</div><h2>${esc(PRECOS.curso.nome)}</h2><small>${esc(PRECOS.curso.validade || '')}</small></div><div class="curso-valor">${brl(PRECOS.curso.valor)}</div></section>` : ''}
     <div class="precos-notas">
       <p><strong>Valores por ${esc(PRECOS.unidade || 'kit completo')}.</strong> ${esc(PRECOS.observacao || '')}</p>
-      <p>Na solicitação de cada família, a edição reservada aparece em cada item, junto com o preço e o subtotal. As edições mais antigas saem primeiro${antiga ? ` (hoje começando pela <strong>${esc(antiga)}</strong>)` : ''}.</p>
+      <p>Na solicitação de cada família, a edição reservada aparece em cada item, junto com o preço e o subtotal. Quando a família responde que precisa do curso Renovando a Mente do Educador, o valor do curso entra no total. As edições mais antigas saem primeiro${antiga ? ` (hoje começando pela <strong>${esc(antiga)}</strong>)` : ''}.</p>
       <p class="secondary-text">Tabela atualizada em ${data(PRECOS.atualizadoEm)} · definida por: ${esc(PRECOS.definidoPor || 'Diretoria')}</p>
     </div>`;
 }
