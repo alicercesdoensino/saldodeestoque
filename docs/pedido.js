@@ -13,11 +13,11 @@ const dig = v => String(v || '').replace(/\D/g, '');
 const KIT = 'Kit completo', AVULSO = 'Matéria avulsa';
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
-let CAT = null, porChave = {};
+let CAT = null, porChave = {}, PRECOS = null;
 let carrinho = []; // [{ chave, qtd }]
 const sel = { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 };
 let dados = { semNumero: false }, projeto = '', pagamento = { forma: '', parcelas: '' }, curso = '', tipoPessoa = '';
-let enviando = false, alocacaoAtual = null;
+let enviando = false, alocacaoAtual = null, projetoEnviado = '';
 
 /* Código único do envio: se a internet cair e a família tentar de novo, o servidor reconhece e não duplica. */
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
@@ -89,8 +89,8 @@ function tela() {
     <section class="panel" aria-labelledby="p1"><div class="passo"><span class="numero">2</span><div><h2 id="p1">Escolha os materiais</h2><p>Você pode adicionar vários itens: faixas, matérias e acabamentos diferentes.</p></div></div>
       <div id="seletor"></div><div class="carrinho" id="carrinho" aria-live="polite"></div></section>
     <form id="dados-form" novalidate autocomplete="on">
-      <section class="panel" aria-labelledby="pcurso"><div class="passo"><span class="numero">3</span><div><h2 id="pcurso">Curso Renovando a Mente do Educador *</h2><p>Deseja o curso Renovando a Mente do Educador?</p></div></div>
-        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Deseja o curso Renovando a Mente do Educador?</legend><div class="curso-opcoes">${['Sim', 'Não'].map(v => `<label class="projeto-op"><input type="radio" name="curso" value="${v}" ${curso === v ? 'checked' : ''}><span><strong>${v}</strong></span></label>`).join('')}</div></fieldset>
+      <section class="panel" aria-labelledby="pcurso"><div class="passo"><span class="numero">3</span><div><h2 id="pcurso">Curso Renovando a Mente do Educador *</h2><p>Deseja o curso Renovando a Mente do Educador?${PRECOS && PRECOS.curso ? ` <strong>(${brl(PRECOS.curso.valor)} para o ${esc(String(PRECOS.curso.validade || '').toLowerCase())})</strong>` : ''}</p></div></div>
+        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Deseja o curso Renovando a Mente do Educador?</legend><div class="curso-opcoes">${['Sim', 'Não'].map(v => `<label class="projeto-op"><input type="radio" name="curso" value="${v}" ${curso === v ? 'checked' : ''}><span><strong>${v}</strong>${v === 'Sim' && PRECOS && PRECOS.curso ? `<small>${brl(PRECOS.curso.valor)} · ${esc(PRECOS.curso.validade || '')}</small>` : ''}</span></label>`).join('')}</div></fieldset>
       </section>
       <section class="panel" aria-labelledby="p2"><div class="passo"><span class="numero">4</span><div><h2 id="p2">Dados para a venda *</h2><p>Esta venda será gerada para uma pessoa física ou para uma pessoa jurídica? Todos os campos com * são obrigatórios.</p></div></div>
         <fieldset style="border:0;padding:0;margin:0 0 18px"><legend class="sr-only">Tipo de comprador</legend><div class="curso-opcoes tipo-pessoa">${[['Física', 'Pessoa física', 'CPF'], ['Jurídica', 'Pessoa jurídica', 'CNPJ']].map(([v, t, d]) => `<label class="projeto-op"><input type="radio" name="tipoPessoa" value="${v}" ${tipoPessoa === v ? 'checked' : ''}><span><strong>${t}</strong><small>${d}</small></span></label>`).join('')}</div></fieldset>
@@ -132,6 +132,37 @@ function trocarTipoPessoa(v) {
 }
 function campo(rotulo, nome, tipo, extra = '', req = true) {
   return `<label class="field">${rotulo}${req ? ' *' : ''}<input type="${tipo}" name="${nome}" ${req ? 'required' : ''} ${extra}></label>`;
+}
+
+/* ---------- Preços (arquivo precos.json, o mesmo da área da equipe) ---------- */
+const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+async function carregarPrecos() {
+  if (PRECOS) return;
+  try { const r = await fetch('precos.json', { cache: 'no-cache' }); if (r.ok) PRECOS = await r.json(); } catch { /* sem preços: o resumo segue sem valores */ }
+}
+/** Preço do kit: condição especial do projeto, se houver; senão, a tabela geral. Matérias avulsas: sem preço definido. */
+function precoKit(edicao, segmento, tipo, projetoId) {
+  if (!PRECOS || tipo !== KIT) return null;
+  const esp = (PRECOS.precosPorProjeto || []).find(x => x.projetoId === projetoId && String(x.edicao) === String(edicao) && (x.segmento === '*' || x.segmento === segmento));
+  if (esp) return Number(esp.valor);
+  const p = PRECOS.precos.find(x => String(x.edicao) === String(edicao) && x.segmento === segmento);
+  return p ? Number(p.valor) : null;
+}
+/** Soma: [{ segmento, tipo, edicao, qtd }] → { materiais, curso, total, semPreco }. */
+function calcularValores(linhas, querCurso, projetoId) {
+  let materiais = 0, semPreco = false;
+  linhas.forEach(l => { const v = precoKit(l.edicao, l.segmento, l.tipo, projetoId); if (v === null) semPreco = true; else materiais += v * Number(l.qtd); });
+  const valorCurso = querCurso === 'Sim' && PRECOS && PRECOS.curso ? Number(PRECOS.curso.valor) : 0;
+  return { materiais, curso: valorCurso, total: materiais + valorCurso, semPreco };
+}
+function blocoValores(v, completo) {
+  if (!PRECOS) return '';
+  return `<div class="valores-pedido"><h3>Valor do pedido</h3>
+    <div class="vp-linha"><span>Materiais</span><span>${brl(v.materiais)}</span></div>
+    ${v.curso ? `<div class="vp-linha"><span>Curso Renovando a Mente do Educador <small>(${esc(PRECOS.curso.validade || '')})</small></span><span>${brl(v.curso)}</span></div>` : ''}
+    <div class="vp-linha vp-total"><span>Total</span><span>${brl(v.total)}</span></div>
+    ${v.semPreco ? '<p class="vp-nota">Matérias avulsas: o valor será informado pela nossa equipe.</p>' : ''}
+    <p class="vp-nota">${completo ? 'Valor sem o frete. ' : ''}O frete é calculado depois: nossa equipe entra em contato com o valor total do pedido com frete.</p></div>`;
 }
 
 /* ---------- Forma de pagamento ---------- */
@@ -297,19 +328,24 @@ function mostrarResumo(f, aviso) {
   const c = compradorDoForm(f), p = CAT.projetos.find(x => x.id === projeto);
   const linhas = carrinho.map(it => {
     const cb = porChave[it.chave], al = alocacaoAtual[it.chave] || {};
-    return `<tr><td><strong>${esc(descCombo(cb))}</strong><span class="secondary-text">${esc(cb.segmento)}</span></td><td class="num">${it.qtd}</td><td>${Object.keys(al).sort().map(ed => `<span class="resumo-ed">${esc(ed)}: ${al[ed]}</span>`).join('')}</td></tr>`;
+    const vals = Object.keys(al).map(ed => precoKit(ed, cb.segmento, cb.tipo, projeto));
+    const sub = vals.some(v => v === null) ? null : Object.keys(al).reduce((a, ed) => a + precoKit(ed, cb.segmento, cb.tipo, projeto) * al[ed], 0);
+    return `<tr><td><strong>${esc(descCombo(cb))}</strong><span class="secondary-text">${esc(cb.segmento)}</span></td><td class="num">${it.qtd}</td><td>${Object.keys(al).sort().map(ed => `<span class="resumo-ed">${esc(ed)}: ${al[ed]}${precoKit(ed, cb.segmento, cb.tipo, projeto) !== null ? ' × ' + brl(precoKit(ed, cb.segmento, cb.tipo, projeto)) : ''}</span>`).join('')}</td>${PRECOS ? `<td class="num">${sub === null ? '<small style="color:var(--muted)">a informar</small>' : brl(sub)}</td>` : ''}</tr>`;
   }).join('');
+  const linhasValor = [];
+  carrinho.forEach(it => { const cb = porChave[it.chave], al = alocacaoAtual[it.chave] || {}; Object.keys(al).forEach(ed => linhasValor.push({ segmento: cb.segmento, tipo: cb.tipo, edicao: ed, qtd: al[ed] })); });
+  const valores = calcularValores(linhasValor, curso, projeto);
   $('resumo-conteudo').innerHTML = `<div class="dialog-head"><div><div class="eyebrow">CONFIRA ANTES DE ENVIAR</div><h2 id="resumo-titulo">Resumo da sua solicitação</h2><p>Os materiais saem sempre da edição mais antiga disponível. Abaixo, as edições que serão reservadas para você.</p></div><button type="button" class="icon-button" data-fechar aria-label="Fechar">×</button></div>
     <div class="dialog-body">
       ${aviso ? `<div class="notice">${esc(aviso)}</div>` : ''}
-      <div class="resumo-bloco"><h3>Materiais</h3><div class="table-wrap"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th class="num">QTD</th><th>EDIÇÃO RESERVADA</th></tr></thead><tbody>${linhas}</tbody></table></div></div>
+      <div class="resumo-bloco"><h3>Materiais</h3><div class="table-wrap"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th class="num">QTD</th><th>EDIÇÃO RESERVADA</th>${PRECOS ? '<th class="num">VALOR</th>' : ''}</tr></thead><tbody>${linhas}</tbody></table></div>${blocoValores(valores, true)}</div>
       <div class="detail-grid">
         <div class="info-box"><h3>Comprador · pessoa ${tipoPessoa === 'Física' ? 'física' : 'jurídica'}</h3><dl class="info-list">${tipoPessoa === 'Física'
           ? `<div><dt>Nome</dt><dd>${esc(c.nome)}</dd></div><div><dt>CPF</dt><dd>${esc(c.cpf)}</dd></div>`
           : `<div><dt>Razão social</dt><dd>${esc(c.razaoSocial)}</dd></div><div><dt>Nome fantasia</dt><dd>${esc(c.nomeFantasia)}</dd></div><div><dt>CNPJ</dt><dd>${esc(c.cnpj)}</dd></div>`}<div><dt>Telefone</dt><dd>${esc(c.telefone)}</dd></div><div><dt>E-mail</dt><dd>${esc(c.email)}</dd></div></dl></div>
         <div class="info-box"><h3>Entrega e projeto</h3><dl class="info-list"><div><dt>Endereço</dt><dd>${esc(c.logradouro)}, ${esc(c.semNumero ? 'S/N' : c.numero)}${c.complemento ? ' – ' + esc(c.complemento) : ''}<br>${esc(c.bairro)} – ${esc(c.municipio)}/${esc(c.uf)}<br>CEP ${esc(c.cep)}</dd></div><div><dt>Projeto</dt><dd>${esc(p.nome)}${p.coordenacao ? `<br><small style="color:var(--muted)">Coordenação: ${esc(p.coordenacao)}</small>` : ''}</dd></div><div><dt>Pagamento</dt><dd>${esc(descPagamento())}</dd></div><div><dt>Curso Renovando a Mente do Educador</dt><dd>${esc(curso)}</dd></div></dl></div>
       </div>
-      <div class="detail-note">Ao confirmar, os materiais ficam reservados para você${CAT.prazoReservaDias ? ` por até ${CAT.prazoReservaDias} dia(s)` : ''}. Este formulário não faz cobrança: após a validação pelo projeto de origem, nossa equipe entra em contato com o valor total com frete e o link de pagamento.</div>
+      <div class="detail-note">Ao confirmar, os materiais ficam reservados para você${CAT.prazoReservaDias ? ` por até ${CAT.prazoReservaDias} dia(s)` : ''}. Este formulário não faz cobrança: após a validação pelo projeto de origem, nossa equipe entra em contato para informar o valor total com frete e enviar o link de pagamento.</div>
       <p class="form-error" id="erro-envio" role="alert"></p>
       <div class="form-actions"><button type="button" class="button secondary" data-fechar>Voltar e corrigir</button><button type="button" class="button orange" id="btn-enviar">Confirmar e enviar</button></div>
     </div>`;
@@ -324,6 +360,7 @@ async function enviar() {
   try {
     const r = await api('enviarSolicitacao', { idEnvio: idEnvio(), comprador: compradorDoForm(f), projeto, pagamento: { forma: pagamento.forma, parcelas: pagamento.forma === 'Crédito' ? Number(pagamento.parcelas) : '' }, curso, itens: pedidoAgrupado(), previa: alocacaoAtual, site: f.site.value });
     ss.del('estoque-id-envio');
+    projetoEnviado = projeto;
     dlg.close();
     sucesso(r);
   } catch (err) {
@@ -355,6 +392,7 @@ function sucesso(r) {
     <div class="table-wrap tabela-sucesso"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th>EDIÇÃO</th><th class="num">QTD</th></tr></thead><tbody>
       ${r.itens.map(i => `<tr><td>${esc(i.faixa)} · ${i.tipo === KIT ? 'Kit completo' : esc(i.materia)} · ${esc(String(i.acabamento).toLowerCase())}</td><td>${esc(i.edicao)}</td><td class="num">${i.qtd}</td></tr>`).join('')}
     </tbody></table></div>
+    ${PRECOS ? `<div class="tabela-sucesso" style="max-width:600px;margin:18px auto 0;text-align:left">${blocoValores(calcularValores(r.itens.map(i => ({ segmento: i.segmento, tipo: i.tipo, edicao: i.edicao, qtd: i.qtd })), r.curso, projetoEnviado), true)}</div>` : ''}
     <p class="subtitle" style="margin:22px auto 0;max-width:560px">Nenhum pagamento foi feito por este formulário.</p>
     <div class="form-actions" style="justify-content:center"><button type="button" class="button secondary" id="nova">Fazer outra solicitação</button></div></section>`;
   app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -364,7 +402,7 @@ function sucesso(r) {
 /* ---------- Catálogo ---------- */
 async function recarregarCatalogo(redesenharTudo) {
   try {
-    CAT = await api('catalogoPublico');
+    [CAT] = await Promise.all([api('catalogoPublico'), carregarPrecos()]);
     porChave = {}; (CAT.combos || []).forEach(c => { porChave[c.chave] = c; });
     if (redesenharTudo || !$('seletor')) tela(); else { desenharSeletor(); desenharCarrinho(); }
   } catch (err) {
