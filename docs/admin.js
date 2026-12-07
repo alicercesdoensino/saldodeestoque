@@ -719,7 +719,13 @@ async function carregarPrecos() {
 function precoItem(i) {
   if (!PRECOS) { carregarPrecos(); return null; }
   if (i.TIPO !== KIT) return null;
-  const p = PRECOS.precos.find(x => String(x.edicao) === String(i.EDICAO) && x.segmento === i.SEGMENTO);
+  return precoKit(i.EDICAO, i.SEGMENTO, i.ID_PROJETO);
+}
+/** Preço do kit: condição especial do projeto, se houver; senão, a tabela geral. */
+function precoKit(edicao, segmento, projetoId) {
+  const esp = (PRECOS.precosPorProjeto || []).find(x => x.projetoId === projetoId && String(x.edicao) === String(edicao) && (x.segmento === '*' || x.segmento === segmento));
+  if (esp) return Number(esp.valor);
+  const p = PRECOS.precos.find(x => String(x.edicao) === String(edicao) && x.segmento === segmento);
   return p ? Number(p.valor) : null;
 }
 function totalSolicitacao(its, sol) {
@@ -741,6 +747,9 @@ function precosPage() {
   return cab + `<section class="panel" style="padding:0"><div class="table-wrap"><table class="precos-tabela"><thead><tr><th>SEGMENTO</th>${eds.map(e => `<th class="num">EDIÇÃO ${esc(e)}</th>`).join('')}</tr></thead><tbody>
       ${PRECOS.segmentos.map(seg => `<tr><td><strong>${esc(seg)}</strong><span class="secondary-text">${esc((PRECOS.faixasDoSegmento || {})[seg] || '')}</span></td>${eds.map(e => { const v = val(e, seg); return `<td class="num preco">${v === null ? '—' : brl(v)}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div></section>
+    ${(PRECOS.precosPorProjeto || []).length ? `<section class="panel" style="margin-top:20px"><div class="panel-head"><div><h2>Condições por projeto</h2><small>valem no lugar da tabela acima para as solicitações desse projeto</small></div></div>
+      <div class="lista-curta">${PRECOS.precosPorProjeto.map(x => `<div class="linha"><div><strong>${esc(x.projeto)}</strong> · edição ${esc(x.edicao)} · ${x.segmento === '*' ? 'todos os segmentos' : esc(x.segmento)}<small>${esc(x.obs || '')}</small></div><span class="preco-esp">${brl(x.valor)}</span></div>`).join('')}</div>
+      <p class="visual-tip" style="margin-top:10px">Os demais projetos e edições seguem a tabela geral.</p></section>` : ''}
     ${PRECOS.curso ? `<section class="panel curso-preco"><div><div class="eyebrow">CURSO</div><h2>${esc(PRECOS.curso.nome)}</h2><small>${esc(PRECOS.curso.validade || '')}</small></div><div class="curso-valor">${brl(PRECOS.curso.valor)}</div></section>` : ''}
     <div class="precos-notas">
       <p><strong>Valores por ${esc(PRECOS.unidade || 'kit completo')}.</strong> ${esc(PRECOS.observacao || '')}</p>
