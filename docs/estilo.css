@@ -280,3 +280,22 @@ body.publico .sec-title{margin:10px 0 14px}
 .ajuda-callmebot summary{cursor:pointer;font-weight:700;color:var(--teal-dark)}
 .ajuda-callmebot ol{margin:8px 0 6px 18px}
 .ajuda-callmebot code{font-size:11px}
+
+/* Curso Renovando a Mente do Educador (formulário) */
+.curso-opcoes{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:12px}
+@media(max-width:760px){.curso-opcoes{grid-template-columns:1fr 1fr}}
+
+/* Saldo por edição (painel das clientes) */
+.sv-edicoes{margin-bottom:20px}
+.sv-edicoes-tit{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.sv-edicoes-tit strong{font:700 14px Manrope,Arial;color:var(--ink)}
+.sv-edicoes-tit small{font-size:11px;color:var(--muted)}
+.sv-ed-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.sv-ed{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:#fff;box-shadow:var(--shadow);cursor:pointer}
+.sv-ed:hover{border-color:var(--teal)}
+.sv-ed-ano{font:800 15px Manrope,Arial;color:var(--teal-dark)}
+.sv-ed-num{font-size:12px;color:var(--muted)}
+.sv-ed-num b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.sv-ed.on{background:var(--teal);border-color:var(--teal)}
+.sv-ed.on .sv-ed-ano,.sv-ed.on .sv-ed-num,.sv-ed.on .sv-ed-num b{color:#fff}
+.sv-ed.vazia{opacity:.6}
