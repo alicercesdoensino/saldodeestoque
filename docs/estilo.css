@@ -299,3 +299,10 @@ body.publico .sec-title{margin:10px 0 14px}
 .sv-ed.on{background:var(--teal);border-color:var(--teal)}
 .sv-ed.on .sv-ed-ano,.sv-ed.on .sv-ed-num,.sv-ed.on .sv-ed-num b{color:#fff}
 .sv-ed.vazia{opacity:.6}
+
+/* Tabela de preços */
+.precos-tabela th,.precos-tabela td{padding:16px 18px}
+.precos-tabela td.preco{font:800 17px Manrope,Arial;color:var(--teal-dark);font-variant-numeric:tabular-nums}
+.precos-notas{margin-top:16px;font-size:12px;line-height:1.8;color:var(--ink)}
+.precos-notas .secondary-text{display:block;margin-top:4px}
+.mini-tabela tfoot td{border-top:2px solid var(--border);background:#fbfcf9}
