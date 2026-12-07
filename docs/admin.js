@@ -35,12 +35,13 @@ let soComSaldo = true;
 let inv = { edicao: '', data: hoje(), responsavel: '', obs: '', valores: {} };
 
 const KIT = 'Kit completo', AVULSO = 'Matéria avulsa';
-const NAV = [['inicio', 'Painel', 'chart'], ['solicitacoes', 'Solicitações', 'inbox'], ['inventario', 'Inventário', 'clipboard'], ['estoque', 'Estoque', 'box'], ['saldo', 'Saldo disponível', 'grid'], ['movimentacoes', 'Movimentações', 'list'], ['referencia', 'Referência', 'tag'], ['configuracoes', 'Configurações', 'settings']];
+const NAV = [['inicio', 'Painel', 'chart'], ['solicitacoes', 'Solicitações', 'inbox'], ['inventario', 'Inventário', 'clipboard'], ['estoque', 'Estoque', 'box'], ['saldo', 'Saldo disponível', 'grid'], ['movimentacoes', 'Movimentações', 'list'], ['referencia', 'Referência', 'tag'], ['precos', 'Preços', 'price'], ['configuracoes', 'Configurações', 'settings']];
 const PATHS = {
   chart: 'M4 3v18h18 M8 17v-5 M13 17V7 M18 17v-8',
   inbox: 'M3 13h5l2 3h4l2-3h5 M5 5h14l2 8v6H3v-6z',
   clipboard: 'M9 3h6v3H9z M7 5H5v16h14V5h-2 M9 12h6 M9 16h4',
   tag: 'M3 12V4h8l10 10-8 8z M7.5 7.5h.01',
+  price: 'M12 2v20 M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
   filterx: 'M3 4h14l-5 7v6l-4 2v-8z M16 14l5 5 M21 14l-5 5',
@@ -261,7 +262,7 @@ function render() {
   $('date-label').textContent = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
   const y = window.scrollY, mesma = main.dataset.pagina === page;
   main.dataset.pagina = page;
-  main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, referencia: referenciaPage, saldo: saldoPage, configuracoes: configPage }[page])();
+  main.innerHTML = ({ inicio: painel, solicitacoes: solicitacoesPage, inventario: inventarioPage, estoque: estoquePage, movimentacoes: movimentacoesPage, referencia: referenciaPage, precos: precosPage, saldo: saldoPage, configuracoes: configPage }[page])();
   if (page === 'saldo' && window.SaldoView) window.SaldoView.montar($('saldo-equipe'), window.SaldoView.combosDeMateriais(mats(), edicoesAtivas()), D.agora, [...edicoesAtivas()].sort());
   if (mesma) window.scrollTo(0, y);
 }
@@ -404,9 +405,9 @@ function abrirSolicitacao(id, manterAba) {
     ${trans.length ? `<div class="info-box"><h3>Próximo passo</h3><p class="subtitle" style="margin:-10px 0 12px">Ao confirmar a venda, a reserva vira baixa definitiva. Ao cancelar, os itens voltam para o saldo disponível.</p><div class="acoes-status">${trans.map(t => { const [r, k] = ROTULO_ACAO(t); return btn(r, 'mudar-status', k, `data-id="${esc(id)}" data-status="${esc(t)}"`); }).join('')}${s.STATUS === ST().RESERVADO && prazoCfg ? btn('Renovar prazo da reserva', 'renovar-prazo', 'secondary', `data-id="${esc(id)}"`) : ''}</div></div>` :
       `<div class="detail-note">${s.STATUS === ST().CONFIRMADA ? 'Venda confirmada: os itens já saíram do estoque físico.' : s.STATUS === ST().EXPIRADA ? 'A reserva venceu e os itens voltaram ao saldo disponível. Se a família ainda quiser, peça um novo envio do formulário.' : 'Solicitação cancelada: os itens voltaram ao saldo disponível.'}</div>`}
     <h4>Itens reservados por edição</h4>
-    <div class="table-wrap"><table class="mini-tabela"><thead><tr><th>SEGMENTO / FAIXA</th><th>MATERIAL</th><th>ACABAMENTO</th><th>EDIÇÃO</th><th class="num">QTD</th><th>SITUAÇÃO</th></tr></thead><tbody>
-      ${its.map(i => `<tr><td>${esc(i.SEGMENTO)}<span class="secondary-text">${esc(i.FAIXA)}</span></td><td>${i.TIPO === KIT ? '<strong>Kit completo</strong>' : esc(i.MATERIA)}</td><td>${esc(i.ACABAMENTO)}</td><td><strong>${esc(i.EDICAO)}</strong></td><td class="num">${n0(i.QTD)}</td><td><span class="pill ${i.STATUS_ITEM === 'Vendido' ? 'teal' : i.STATUS_ITEM === 'Reservado' ? 'orange' : ''}">${esc(i.STATUS_ITEM)}</span></td></tr>`).join('')}
-    </tbody></table></div>
+    <div class="table-wrap"><table class="mini-tabela"><thead><tr><th>SEGMENTO / FAIXA</th><th>MATERIAL</th><th>ACABAMENTO</th><th>EDIÇÃO</th><th class="num">QTD</th><th class="num">PREÇO UNIT.</th><th class="num">SUBTOTAL</th><th>SITUAÇÃO</th></tr></thead><tbody>
+      ${its.map(i => { const pu = precoItem(i); return `<tr><td>${esc(i.SEGMENTO)}<span class="secondary-text">${esc(i.FAIXA)}</span></td><td>${i.TIPO === KIT ? '<strong>Kit completo</strong>' : esc(i.MATERIA)}</td><td>${esc(i.ACABAMENTO)}</td><td><strong>${esc(i.EDICAO)}</strong></td><td class="num">${n0(i.QTD)}</td><td class="num">${pu === null ? '<small style="color:var(--muted)">a definir</small>' : brl(pu)}</td><td class="num">${pu === null ? '—' : '<strong>' + brl(pu * Number(i.QTD)) + '</strong>'}</td><td><span class="pill ${i.STATUS_ITEM === 'Vendido' ? 'teal' : i.STATUS_ITEM === 'Reservado' ? 'orange' : ''}">${esc(i.STATUS_ITEM)}</span></td></tr>`; }).join('')}
+    </tbody>${totalSolicitacao(its)}</table></div>
     <div class="detail-grid" style="margin-top:22px">
       <div class="info-box"><h3>Comprador ${btn('Copiar dados', 'copiar-dados', 'text', `data-id="${esc(id)}" style="float:right"`)}</h3><dl class="info-list">
         ${dl('Nome completo', esc(s.NOME))}${dl('CPF', esc(s.CPF))}${dl('RG', esc(s.RG))}${dl('Nascimento', data(s.NASCIMENTO))}${dl('Pagamento', esc(pagtoTexto(s)))}${dl('Curso Renovando a Mente do Educador', esc(s.CURSO_RME || '—'))}${dl('Telefone', `<a class="text-link" href="tel:${esc(String(s.TELEFONE).replace(/\D/g, ''))}">${esc(s.TELEFONE)}</a>`)}${dl('E-mail', `<a class="text-link" href="mailto:${esc(s.EMAIL)}">${esc(s.EMAIL)}</a>`)}
@@ -695,6 +696,53 @@ function refClicarItem(b, e) {
   if (refMulti || e.ctrlKey || e.metaKey) RF[campo] = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
   else RF[campo] = sel.length === 1 && sel[0] === v ? [] : [v]; // clique simples: fica só este; clicar de novo no único selecionado limpa
   salvarRF(); render();
+}
+
+
+/* =================================================================
+   Preços (tabela definida pela diretoria · arquivo precos.json)
+   ================================================================= */
+let PRECOS = null, precosErro = '', precosCarregando = false;
+const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+async function carregarPrecos() {
+  if (PRECOS || precosCarregando) return;
+  precosCarregando = true;
+  try {
+    const r = await fetch('precos.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('Arquivo precos.json não encontrado na pasta docs do GitHub.');
+    PRECOS = await r.json();
+  } catch (e) { precosErro = e.message; }
+  finally { precosCarregando = false; if (page === 'precos' || (detail.open && detail.dataset.id)) redesenhar(); }
+}
+/** Preço unitário de um item de solicitação: só kits completos têm preço definido. */
+function precoItem(i) {
+  if (!PRECOS) { carregarPrecos(); return null; }
+  if (i.TIPO !== KIT) return null;
+  const p = PRECOS.precos.find(x => String(x.edicao) === String(i.EDICAO) && x.segmento === i.SEGMENTO);
+  return p ? Number(p.valor) : null;
+}
+function totalSolicitacao(its) {
+  if (!PRECOS) return '';
+  const comPreco = its.filter(i => precoItem(i) !== null && i.STATUS_ITEM !== 'Liberado');
+  if (!comPreco.length) return '';
+  const total = comPreco.reduce((a, i) => a + precoItem(i) * Number(i.QTD), 0);
+  const semPreco = its.some(i => precoItem(i) === null && i.STATUS_ITEM !== 'Liberado');
+  return `<tfoot><tr><td colspan="6" class="num"><strong>Total dos kits</strong>${semPreco ? '<br><small style="color:var(--muted)">+ matérias avulsas (preço a definir)</small>' : ''}</td><td class="num"><strong>${brl(total)}</strong></td><td></td></tr></tfoot>`;
+}
+function precosPage() {
+  const cab = heading('PREÇOS', 'Tabela de preços', 'Valores definidos pela diretoria para a venda dos materiais da ponta de estoque às famílias.');
+  if (!PRECOS) { if (!precosErro) carregarPrecos(); return cab + (precosErro ? `<div class="notice">${esc(precosErro)}</div>` : vazio('Carregando os preços…')); }
+  const eds = [...new Set(PRECOS.precos.map(p => String(p.edicao)))].sort();
+  const val = (ed, seg) => { const p = PRECOS.precos.find(x => String(x.edicao) === ed && x.segmento === seg); return p ? Number(p.valor) : null; };
+  const antiga = (edicoesAtivas().size ? eds.find(e => edicoesAtivas().has(e)) : eds[0]);
+  return cab + `<section class="panel" style="padding:0"><div class="table-wrap"><table class="precos-tabela"><thead><tr><th>SEGMENTO</th>${eds.map(e => `<th class="num">EDIÇÃO ${esc(e)}</th>`).join('')}</tr></thead><tbody>
+      ${PRECOS.segmentos.map(seg => `<tr><td><strong>${esc(seg)}</strong><span class="secondary-text">${esc((PRECOS.faixasDoSegmento || {})[seg] || '')}</span></td>${eds.map(e => { const v = val(e, seg); return `<td class="num preco">${v === null ? '—' : brl(v)}</td>`; }).join('')}</tr>`).join('')}
+    </tbody></table></div></section>
+    <div class="precos-notas">
+      <p><strong>Valores por ${esc(PRECOS.unidade || 'kit completo')}.</strong> ${esc(PRECOS.observacao || '')}</p>
+      <p>Na solicitação de cada família, a edição reservada aparece em cada item, junto com o preço e o subtotal. As edições mais antigas saem primeiro${antiga ? ` (hoje começando pela <strong>${esc(antiga)}</strong>)` : ''}.</p>
+      <p class="secondary-text">Tabela atualizada em ${data(PRECOS.atualizadoEm)} · definida por: ${esc(PRECOS.definidoPor || 'Diretoria')}</p>
+    </div>`;
 }
 
 /* =================================================================
