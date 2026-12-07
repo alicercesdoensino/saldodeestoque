@@ -16,7 +16,7 @@ const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', '
 let CAT = null, porChave = {};
 let carrinho = []; // [{ chave, qtd }]
 const sel = { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 };
-let dados = { semNumero: false }, projeto = '', pagamento = { forma: '', parcelas: '' };
+let dados = { semNumero: false }, projeto = '', pagamento = { forma: '', parcelas: '' }, curso = '';
 let enviando = false, alocacaoAtual = null;
 
 /* Código único do envio: se a internet cair e a família tentar de novo, o servidor reconhece e não duplica. */
@@ -85,7 +85,10 @@ function tela() {
     <section class="panel" aria-labelledby="p1"><div class="passo"><span class="numero">1</span><div><h2 id="p1">Escolha os materiais</h2><p>Você pode adicionar vários itens: faixas, matérias e acabamentos diferentes.</p></div></div>
       <div id="seletor"></div><div class="carrinho" id="carrinho" aria-live="polite"></div></section>
     <form id="dados-form" novalidate autocomplete="on">
-      <section class="panel" aria-labelledby="p2"><div class="passo"><span class="numero">2</span><div><h2 id="p2">Seus dados</h2><p>Dados de quem está comprando, para emitir a venda. Campos com * são obrigatórios.</p></div></div>
+      <section class="panel" aria-labelledby="pcurso"><div class="passo"><span class="numero">2</span><div><h2 id="pcurso">Curso Renovando a Mente do Educador *</h2><p>Precisa do curso Renovando a Mente do Educador?</p></div></div>
+        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Precisa do curso Renovando a Mente do Educador?</legend><div class="curso-opcoes">${['Sim', 'Não'].map(v => `<label class="projeto-op"><input type="radio" name="curso" value="${v}" ${curso === v ? 'checked' : ''}><span><strong>${v}</strong></span></label>`).join('')}</div></fieldset>
+      </section>
+      <section class="panel" aria-labelledby="p2"><div class="passo"><span class="numero">3</span><div><h2 id="p2">Seus dados</h2><p>Dados de quem está comprando, para emitir a venda. Campos com * são obrigatórios.</p></div></div>
         <div class="form-row">${campo('Nome completo', 'nome', 'text', 'autocomplete="name" maxlength="150"')}</div>
         <div class="form-row">${campo('CPF', 'cpf', 'text', 'inputmode="numeric" maxlength="14" placeholder="000.000.000-00" data-mask="cpf"')}${campo('RG', 'rg', 'text', 'maxlength="20"')}${campo('Data de nascimento', 'nascimento', 'text', 'inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" data-mask="data" autocomplete="bday"')}</div>
         <div class="form-row">${campo('Telefone (com DDD)', 'telefone', 'tel', 'inputmode="tel" maxlength="15" placeholder="(00) 00000-0000" data-mask="tel" autocomplete="tel"')}${campo('E-mail', 'email', 'email', 'autocomplete="email" maxlength="150"')}</div>
@@ -95,10 +98,10 @@ function tela() {
         <div class="form-row">${campo('Bairro', 'bairro', 'text', 'maxlength="80"')}${campo('Município', 'municipio', 'text', 'maxlength="80" autocomplete="address-level2"')}<label class="field">UF *<select name="uf" required autocomplete="address-level1"><option value="">Selecione</option>${UFS.map(u => `<option ${dados.uf === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
         <div class="armadilha" aria-hidden="true"><label>Não preencha<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
       </section>
-      <section class="panel" aria-labelledby="p3"><div class="passo"><span class="numero">3</span><div><h2 id="p3">Projeto de origem *</h2><p>Escolha o projeto do qual a sua família participa.</p></div></div>
+      <section class="panel" aria-labelledby="p3"><div class="passo"><span class="numero">4</span><div><h2 id="p3">Projeto de origem *</h2><p>Escolha o projeto do qual a sua família participa.</p></div></div>
         <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Projeto de origem</legend><div class="projeto-opcoes">${CAT.projetos.map(p => `<label class="projeto-op"><input type="radio" name="projeto" value="${esc(p.id)}" ${projeto === p.id ? 'checked' : ''}><span><strong>${esc(p.nome)}</strong><small>Coordenação: ${esc(p.coordenacao)}</small></span></label>`).join('')}</div></fieldset>
       </section>
-      <section class="panel" aria-labelledby="p4"><div class="passo"><span class="numero">4</span><div><h2 id="p4">Forma de pagamento *</h2><p>Como você prefere pagar. A cobrança é feita depois, quando a equipe entrar em contato.</p></div></div>
+      <section class="panel" aria-labelledby="p4"><div class="passo"><span class="numero">5</span><div><h2 id="p4">Forma de pagamento *</h2><p>Como você prefere pagar. A cobrança é feita depois, quando a equipe entrar em contato.</p></div></div>
         <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">Forma de pagamento</legend><div class="pagto-opcoes">${FORMAS.map(f => `<label class="projeto-op"><input type="radio" name="pagto" value="${esc(f.v)}" ${pagamento.forma === f.v ? 'checked' : ''}><span><strong>${esc(f.v)}</strong><small>${esc(f.d)}</small></span></label>`).join('')}</div></fieldset>
         <div id="parcelas-box">${caixaParcelas()}</div>
       </section>
@@ -235,11 +238,12 @@ async function revisar(e) {
   erro.textContent = '';
   if (!carrinho.length) { erro.textContent = 'Adicione pelo menos um material no passo 1.'; $('seletor').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (carrinho.some(c => c.qtd > (porChave[c.chave] ? porChave[c.chave].disponivel : 0))) { erro.textContent = 'Algum item passou do saldo disponível. Ajuste as quantidades no passo 1.'; return; }
+  if (!curso) { erro.textContent = 'Responda no passo 2 se precisa do curso Renovando a Mente do Educador.'; $('pcurso').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (!validarDados(f)) return;
-  if (!f.querySelector('[name=projeto]:checked')) { erro.textContent = 'Escolha o projeto de origem no passo 3.'; return; }
+  if (!f.querySelector('[name=projeto]:checked')) { erro.textContent = 'Escolha o projeto de origem no passo 4.'; return; }
   projeto = f.querySelector('[name=projeto]:checked').value;
-  if (!pagamento.forma) { erro.textContent = 'Escolha a forma de pagamento no passo 4.'; $('p4').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  if (pagamento.forma === 'Crédito' && !pagamento.parcelas) { erro.textContent = 'Escolha em quantas parcelas no crédito (passo 4).'; $('parcelas-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (!pagamento.forma) { erro.textContent = 'Escolha a forma de pagamento no passo 5.'; $('p4').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (pagamento.forma === 'Crédito' && !pagamento.parcelas) { erro.textContent = 'Escolha em quantas parcelas no crédito (passo 5).'; $('parcelas-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const b = $('btn-revisar'); b.disabled = true; b.textContent = 'Conferindo o estoque…';
   try {
     const r = await api('simularReserva', { itens: pedidoAgrupado() });
@@ -261,7 +265,7 @@ function mostrarResumo(f, aviso) {
       <div class="resumo-bloco"><h3>Materiais</h3><div class="table-wrap"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th class="num">QTD</th><th>EDIÇÃO RESERVADA</th></tr></thead><tbody>${linhas}</tbody></table></div></div>
       <div class="detail-grid">
         <div class="info-box"><h3>Comprador</h3><dl class="info-list"><div><dt>Nome</dt><dd>${esc(c.nome)}</dd></div><div><dt>CPF</dt><dd>${esc(c.cpf)}</dd></div><div><dt>Telefone</dt><dd>${esc(c.telefone)}</dd></div><div><dt>E-mail</dt><dd>${esc(c.email)}</dd></div></dl></div>
-        <div class="info-box"><h3>Entrega e projeto</h3><dl class="info-list"><div><dt>Endereço</dt><dd>${esc(c.logradouro)}, ${esc(c.semNumero ? 'S/N' : c.numero)}${c.complemento ? ' – ' + esc(c.complemento) : ''}<br>${esc(c.bairro)} – ${esc(c.municipio)}/${esc(c.uf)}<br>CEP ${esc(c.cep)}</dd></div><div><dt>Projeto</dt><dd>${esc(p.nome)}<br><small style="color:var(--muted)">Coordenação: ${esc(p.coordenacao)}</small></dd></div><div><dt>Pagamento</dt><dd>${esc(descPagamento())}</dd></div></dl></div>
+        <div class="info-box"><h3>Entrega e projeto</h3><dl class="info-list"><div><dt>Endereço</dt><dd>${esc(c.logradouro)}, ${esc(c.semNumero ? 'S/N' : c.numero)}${c.complemento ? ' – ' + esc(c.complemento) : ''}<br>${esc(c.bairro)} – ${esc(c.municipio)}/${esc(c.uf)}<br>CEP ${esc(c.cep)}</dd></div><div><dt>Projeto</dt><dd>${esc(p.nome)}<br><small style="color:var(--muted)">Coordenação: ${esc(p.coordenacao)}</small></dd></div><div><dt>Pagamento</dt><dd>${esc(descPagamento())}</dd></div><div><dt>Curso Renovando a Mente do Educador</dt><dd>${esc(curso)}</dd></div></dl></div>
       </div>
       <div class="detail-note">Ao confirmar, os materiais ficam reservados para você${CAT.prazoReservaDias ? ` por até ${CAT.prazoReservaDias} dia(s)` : ''}. Este formulário não faz cobrança: a equipe da Alicerces confere os dados e entra em contato para concluir a compra.</div>
       <p class="form-error" id="erro-envio" role="alert"></p>
@@ -276,7 +280,7 @@ async function enviar() {
   const b = $('btn-enviar'), erro = $('erro-envio'), f = $('dados-form');
   b.disabled = true; b.textContent = 'Enviando…'; erro.textContent = '';
   try {
-    const r = await api('enviarSolicitacao', { idEnvio: idEnvio(), comprador: compradorDoForm(f), projeto, pagamento: { forma: pagamento.forma, parcelas: pagamento.forma === 'Crédito' ? Number(pagamento.parcelas) : '' }, itens: pedidoAgrupado(), previa: alocacaoAtual, site: f.site.value });
+    const r = await api('enviarSolicitacao', { idEnvio: idEnvio(), comprador: compradorDoForm(f), projeto, pagamento: { forma: pagamento.forma, parcelas: pagamento.forma === 'Crédito' ? Number(pagamento.parcelas) : '' }, curso, itens: pedidoAgrupado(), previa: alocacaoAtual, site: f.site.value });
     ss.del('estoque-id-envio');
     dlg.close();
     sucesso(r);
@@ -304,14 +308,14 @@ function sucesso(r) {
     <h1 id="ok-titulo">Solicitação recebida${r.nome ? ', ' + esc(r.nome) : ''}!</h1>
     <p class="subtitle">Guarde o número abaixo. Ele identifica o seu pedido.</p>
     <div class="protocolo">${esc(r.numero)}</div>
-    <p class="subtitle">Projeto ${esc(r.projeto)}${r.pagamento ? ' · pagamento: ' + esc(r.pagamento) : ''} · enviada em ${fmt(r.criadoEm)}${r.reservaAte ? `<br>Os materiais estão reservados até <strong>${fmt(r.reservaAte)}</strong>.` : '<br>Os materiais estão reservados para você.'}</p>
+    <p class="subtitle">Projeto ${esc(r.projeto)}${r.pagamento ? ' · pagamento: ' + esc(r.pagamento) : ''}${r.curso ? ' · curso Renovando a Mente: ' + esc(r.curso) : ''} · enviada em ${fmt(r.criadoEm)}${r.reservaAte ? `<br>Os materiais estão reservados até <strong>${fmt(r.reservaAte)}</strong>.` : '<br>Os materiais estão reservados para você.'}</p>
     <div class="table-wrap tabela-sucesso"><table class="mini-tabela"><thead><tr><th>MATERIAL</th><th>EDIÇÃO</th><th class="num">QTD</th></tr></thead><tbody>
       ${r.itens.map(i => `<tr><td>${esc(i.faixa)} · ${i.tipo === KIT ? 'Kit completo' : esc(i.materia)} · ${esc(String(i.acabamento).toLowerCase())}</td><td>${esc(i.edicao)}</td><td class="num">${i.qtd}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="subtitle" style="margin:22px auto 0;max-width:560px">Próximo passo: a equipe da Alicerces confere os seus dados e entra em contato por telefone ou e-mail para concluir a compra. Nenhum pagamento foi feito por este formulário.</p>
     <div class="form-actions" style="justify-content:center"><button type="button" class="button secondary" id="nova">Fazer outra solicitação</button></div></section>`;
   app.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
-  $('nova').onclick = () => { carrinho = []; pagamento = { forma: '', parcelas: '' }; Object.assign(sel, { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 }); recarregarCatalogo(true); };
+  $('nova').onclick = () => { carrinho = []; pagamento = { forma: '', parcelas: '' }; curso = ''; Object.assign(sel, { segmento: '', faixa: '', tipo: '', materia: '', acabamento: '', qtd: 1 }); recarregarCatalogo(true); };
 }
 
 /* ---------- Catálogo ---------- */
@@ -347,6 +351,7 @@ document.addEventListener('change', e => {
   }
   if (id === 'sem-numero') { dados.semNumero = t.checked; const n = $('dados-form').numero; n.disabled = t.checked; if (t.checked) { n.value = ''; n.setCustomValidity(''); } else n.focus(); }
   if (t.name === 'projeto') { projeto = t.value; $('erro-geral').textContent = ''; }
+  if (t.name === 'curso') { curso = t.value; $('erro-geral').textContent = ''; }
   if (t.name === 'pagto') { pagamento.forma = t.value; if (t.value !== 'Crédito') pagamento.parcelas = ''; $('parcelas-box').innerHTML = caixaParcelas(); $('erro-geral').textContent = ''; const p1 = document.querySelector('[name=parcelas]'); if (p1) p1.focus(); }
   if (t.name === 'parcelas') { pagamento.parcelas = t.value; $('erro-geral').textContent = ''; }
   if (t.form && t.form.id === 'dados-form' && t.name && t.type !== 'radio' && t.type !== 'checkbox') dados[t.name] = t.value;
